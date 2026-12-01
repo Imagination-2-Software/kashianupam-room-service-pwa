@@ -86,9 +86,30 @@ export const router = createBrowserRouter([
         ),
         children: [
           { path: 'dashboard', element: <AdminDashboardPage /> },
-          { path: 'requests', element: <AdminRequestsPage /> },
-          { path: 'orders', element: <AdminOrdersPage /> },
-          { path: 'rooms', element: <AdminRoomsPage /> },
+          {
+            path: 'requests',
+            element: (
+              <AdminGuard allowedRoles={['hotel_admin', 'receptionist', 'housekeeping_staff']}>
+                <AdminRequestsPage />
+              </AdminGuard>
+            ),
+          },
+          {
+            path: 'orders',
+            element: (
+              <AdminGuard allowedRoles={['hotel_admin', 'receptionist', 'restaurant_staff']}>
+                <AdminOrdersPage />
+              </AdminGuard>
+            ),
+          },
+          {
+            path: 'rooms',
+            element: (
+              <AdminGuard allowedRoles={['hotel_admin', 'receptionist', 'housekeeping_staff']}>
+                <AdminRoomsPage />
+              </AdminGuard>
+            ),
+          },
           {
             path: 'services',
             element: (

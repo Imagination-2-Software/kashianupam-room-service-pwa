@@ -1,5 +1,6 @@
 import { errorResponse, handleCors, jsonResponse } from '../_shared/cors.ts';
 import { getAuthenticatedStaffUser, getSupabaseAdmin } from '../_shared/supabaseAdmin.ts';
+import { getStaffRoleForHotel, isValidUuid } from '../_shared/validators.ts';
 
 const ALLOWED_ASSIGNABLE_ROLES = [
   'hotel_admin',
@@ -18,19 +19,13 @@ Deno.serve(async (req) => {
 
     const admin = getSupabaseAdmin();
     const body = await req.json().catch(() => null);
-    const hotelId = typeof body?.hotelId === 'string' ? body.hotelId : '';
+    const hotelId = body?.hotelId;
 
-    if (!hotelId) return errorResponse('hotelId is required', 400);
+    if (!isValidUuid(hotelId)) return errorResponse('Valid hotelId UUID is required', 400);
 
-    const { data: callerMembership } = await admin
-      .from('hotel_users')
-      .select('role, is_active')
-      .eq('user_id', caller.id)
-      .or(`hotel_id.eq.${hotelId},role.eq.super_admin`)
-      .eq('is_active', true)
-      .maybeSingle();
+    const callerRole = await getStaffRoleForHotel(admin, caller.id, hotelId);
 
-    if (!callerMembership || !['super_admin', 'hotel_admin'].includes(callerMembership.role)) {
+    if (!callerRole || !['super_admin', 'hotel_admin'].includes(callerRole)) {
       return errorResponse('Only hotel administrators can manage staff accounts', 403);
     }
 
@@ -97,8 +92,8 @@ Deno.serve(async (req) => {
     }
 
     if (req.method === 'PATCH') {
-      const hotelUserId = typeof body?.hotelUserId === 'string' ? body.hotelUserId : '';
-      if (!hotelUserId) return errorResponse('hotelUserId is required', 400);
+      const hotelUserId = body?.hotelUserId;
+      if (!isValidUuid(hotelUserId)) return errorResponse('Valid hotelUserId UUID is required', 400);
 
       const updates: Record<string, unknown> = {};
       if (typeof body?.isActive === 'boolean') updates.is_active = body.isActive;

@@ -3,6 +3,7 @@ import { sha256Hex } from '../_shared/crypto.ts';
 import { getGuestJwtSecret, signGuestJwt } from '../_shared/guestJwt.ts';
 import { enforceRateLimit, getClientIp } from '../_shared/rateLimit.ts';
 import { getSupabaseAdmin } from '../_shared/supabaseAdmin.ts';
+import { isValidRoomNumber, isValidUuid } from '../_shared/validators.ts';
 
 Deno.serve(async (req) => {
   const cors = handleCors(req);
@@ -15,6 +16,10 @@ Deno.serve(async (req) => {
     // GET /guest-session?hotelToken=<opaque_hotel_token> OR ?default=true
     // Returns safe public hotel branding for the Welcome & Room Number Entry screen.
     if (req.method === 'GET') {
+      const allowedGet = await enforceRateLimit(admin, `qr_info:${ip}`, 60, 60);
+      if (!allowedGet) {
+        return errorResponse('Too many requests. Please wait a moment.', 429, 'RATE_LIMITED');
+      }
       const url = new URL(req.url);
       const hotelToken = url.searchParams.get('hotelToken')?.trim() ?? '';
       const useDefault = url.searchParams.get('default') === 'true';
@@ -74,8 +79,8 @@ Deno.serve(async (req) => {
 
     // Flow A: Hotel QR or Root Welcome + Room Number Entry (Primary Finalized Guest Journey)
     if (hotelToken || hotelId) {
-      if (!roomNumber || roomNumber.length > 20) {
-        return errorResponse('Please enter a valid room number', 400, 'INVALID_ROOM');
+      if (!isValidRoomNumber(roomNumber)) {
+        return errorResponse('Please enter a valid room number (letters, digits, or hyphen)', 400, 'INVALID_ROOM');
       }
 
       let hotelQuery = admin
@@ -87,6 +92,9 @@ Deno.serve(async (req) => {
         const hotelHash = await sha256Hex(hotelToken);
         hotelQuery = hotelQuery.eq('qr_token_hash', hotelHash);
       } else {
+        if (!isValidUuid(hotelId)) {
+          return errorResponse('Invalid hotel identifier', 400, 'INVALID_HOTEL');
+        }
         hotelQuery = hotelQuery.eq('id', hotelId);
       }
 

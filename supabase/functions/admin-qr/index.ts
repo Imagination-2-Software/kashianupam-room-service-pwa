@@ -6,6 +6,7 @@ import {
   sha256Hex,
 } from '../_shared/crypto.ts';
 import { getAuthenticatedStaffUser, getSupabaseAdmin } from '../_shared/supabaseAdmin.ts';
+import { getStaffRoleForHotel, isValidUuid } from '../_shared/validators.ts';
 
 function getQrEncryptionKey(): string {
   const key = Deno.env.get('QR_ENCRYPTION_KEY') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
@@ -60,15 +61,10 @@ Deno.serve(async (req) => {
 
       // Hotel-wide QR token lookup / auto-generation
       if (hotelId) {
-        const { data: membership } = await admin
-          .from('hotel_users')
-          .select('role, is_active')
-          .eq('user_id', user.id)
-          .or(`hotel_id.eq.${hotelId},role.eq.super_admin`)
-          .eq('is_active', true)
-          .maybeSingle();
+        if (!isValidUuid(hotelId)) return errorResponse('Invalid hotelId UUID', 400);
+        const role = await getStaffRoleForHotel(admin, user.id, hotelId);
 
-        if (!membership || !['super_admin', 'hotel_admin', 'receptionist'].includes(membership.role)) {
+        if (!role || !['super_admin', 'hotel_admin', 'receptionist'].includes(role)) {
           return errorResponse('Forbidden', 403);
         }
 
@@ -96,7 +92,7 @@ Deno.serve(async (req) => {
         return jsonResponse({ hotelId: hotel.id, hotelName: hotel.name, hotelToken: rawToken });
       }
 
-      if (!roomId) return errorResponse('roomId or hotelId is required', 400);
+      if (!isValidUuid(roomId)) return errorResponse('Valid roomId UUID is required', 400);
 
       const { data: room, error: roomErr } = await admin
         .from('rooms')
@@ -106,15 +102,9 @@ Deno.serve(async (req) => {
 
       if (roomErr || !room) return errorResponse('Room not found', 404);
 
-      const { data: membership } = await admin
-        .from('hotel_users')
-        .select('role, is_active')
-        .eq('user_id', user.id)
-        .or(`hotel_id.eq.${room.hotel_id},role.eq.super_admin`)
-        .eq('is_active', true)
-        .maybeSingle();
+      const role = await getStaffRoleForHotel(admin, user.id, room.hotel_id);
 
-      if (!membership || !['super_admin', 'hotel_admin', 'receptionist'].includes(membership.role)) {
+      if (!role || !['super_admin', 'hotel_admin', 'receptionist'].includes(role)) {
         return errorResponse('Forbidden', 403);
       }
 
@@ -153,15 +143,10 @@ Deno.serve(async (req) => {
       const hotelId = body?.hotelId;
 
       if (action === 'regenerate_hotel' && hotelId) {
-        const { data: membership } = await admin
-          .from('hotel_users')
-          .select('role, is_active')
-          .eq('user_id', user.id)
-          .or(`hotel_id.eq.${hotelId},role.eq.super_admin`)
-          .eq('is_active', true)
-          .maybeSingle();
+        if (!isValidUuid(hotelId)) return errorResponse('Invalid hotelId UUID', 400);
+        const role = await getStaffRoleForHotel(admin, user.id, hotelId);
 
-        if (!membership || !['super_admin', 'hotel_admin'].includes(membership.role)) {
+        if (!role || !['super_admin', 'hotel_admin'].includes(role)) {
           return errorResponse('Only hotel admins can regenerate the hotel QR code', 403);
         }
 
@@ -185,7 +170,7 @@ Deno.serve(async (req) => {
         return jsonResponse({ hotelId, hotelToken: rawToken });
       }
 
-      if (!roomId || !['regenerate', 'reset_stay'].includes(action)) {
+      if (!isValidUuid(roomId) || !['regenerate', 'reset_stay'].includes(action)) {
         return errorResponse('Invalid action or roomId', 400);
       }
 
@@ -197,18 +182,12 @@ Deno.serve(async (req) => {
 
       if (roomErr || !room) return errorResponse('Room not found', 404);
 
-      const { data: membership } = await admin
-        .from('hotel_users')
-        .select('role, is_active')
-        .eq('user_id', user.id)
-        .or(`hotel_id.eq.${room.hotel_id},role.eq.super_admin`)
-        .eq('is_active', true)
-        .maybeSingle();
+      const role = await getStaffRoleForHotel(admin, user.id, room.hotel_id);
 
-      if (!membership) return errorResponse('Forbidden', 403);
+      if (!role) return errorResponse('Forbidden', 403);
 
       if (action === 'regenerate') {
-        if (!['super_admin', 'hotel_admin'].includes(membership.role)) {
+        if (!['super_admin', 'hotel_admin'].includes(role)) {
           return errorResponse('Only hotel admins can regenerate QR codes', 403);
         }
 
@@ -245,7 +224,7 @@ Deno.serve(async (req) => {
       }
 
       if (action === 'reset_stay') {
-        if (!['super_admin', 'hotel_admin', 'receptionist'].includes(membership.role)) {
+        if (!['super_admin', 'hotel_admin', 'receptionist'].includes(role)) {
           return errorResponse('Forbidden', 403);
         }
 

@@ -1,6 +1,7 @@
 import { ClipboardList, Home, Sparkles, UtensilsCrossed, WifiOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
+import { GuestStatusPopupModal } from '@/features/guest/components/GuestStatusPopupModal';
 import { PwaInstallBanner } from '@/features/guest/components/PwaInstallBanner';
 import { ThemeToggleButton } from '@/features/guest/components/ThemeToggleButton';
 import { useGuestSession } from '@/features/guest/context/GuestSessionContext';
@@ -95,6 +96,8 @@ export function GuestLayout() {
           );
         })}
       </nav>
+
+      <GuestStatusPopupModal />
     </div>
   );
 }

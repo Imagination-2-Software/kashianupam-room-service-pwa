@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState, type ComponentType } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { LiveRequestAlarmModal } from '@/features/admin/components/LiveRequestAlarmModal';
 import { useAdminAuth } from '@/features/admin/context/AdminAuthContext';
 import { formatRelativeTime } from '@/shared/lib/formatters';
 import { supabase } from '@/shared/lib/supabaseClient';
@@ -313,6 +314,7 @@ export function AdminLayout() {
           <Outlet />
         </main>
       </div>
+      <LiveRequestAlarmModal />
     </div>
   );
 }

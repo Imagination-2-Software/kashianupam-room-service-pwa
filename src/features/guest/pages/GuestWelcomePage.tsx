@@ -172,7 +172,7 @@ export function GuestWelcomePage() {
                   value={roomNumber}
                   onChange={(e) => setRoomNumber(e.target.value)}
                   placeholder="e.g. 201"
-                  className="w-full rounded-2xl border border-[#E2D9CC] bg-[#FAF7F2] py-3 pl-12 pr-4 text-base font-semibold text-stone-900 placeholder-stone-400 transition focus:border-[#9A6B2F] focus:bg-white focus:outline-none dark:border-stone-700 dark:bg-stone-800 dark:text-stone-50 dark:placeholder-stone-500 dark:focus:border-[#D4AF37]"
+                  className="w-full rounded-2xl border border-[#E2D9CC] bg-[#FAF7F2] py-3 pl-12 pr-4 text-base font-semibold text-stone-900 placeholder-stone-400 transition focus:border-[#9A6B2F] focus:bg-white focus:outline-none dark:border-stone-700 dark:bg-stone-800 dark:text-white dark:placeholder-stone-500 dark:focus:border-[#D4AF37] dark:focus:bg-stone-900"
                 />
               </div>
             </div>

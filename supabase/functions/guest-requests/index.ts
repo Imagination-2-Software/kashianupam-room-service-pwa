@@ -1,0 +1,194 @@
+import { errorResponse, handleCors, jsonResponse } from '../_shared/cors.ts';
+import { enforceRateLimit } from '../_shared/rateLimit.ts';
+import { getSupabaseAdmin } from '../_shared/supabaseAdmin.ts';
+import { verifyActiveGuestSession } from '../_shared/verifyGuestSession.ts';
+
+Deno.serve(async (req) => {
+  const cors = handleCors(req);
+  if (cors) return cors;
+
+  try {
+    const admin = getSupabaseAdmin();
+    const session = await verifyActiveGuestSession(req, admin);
+    if ('error' in session) {
+      return errorResponse(session.error, session.status);
+    }
+
+    const { claims } = session;
+
+    if (req.method === 'POST') {
+      const allowed = await enforceRateLimit(admin, `guest_req:${claims.room_id}`, 20, 600);
+      if (!allowed) {
+        return errorResponse('Too many requests submitted recently. Please wait a few minutes.', 429);
+      }
+
+      const body = await req.json().catch(() => null);
+      const items = Array.isArray(body?.items) ? body.items : [];
+      if (items.length === 0 || items.length > 20) {
+        return errorResponse('Select between 1 and 20 service items', 400);
+      }
+
+      const serviceIds = items.map((i: { serviceId?: string }) => i.serviceId).filter(Boolean);
+      const { data: dbServices, error: srvErr } = await admin
+        .from('services')
+        .select('id, category_id, name, default_priority, is_available, is_active, allows_quantity')
+        .eq('hotel_id', claims.hotel_id)
+        .in('id', serviceIds);
+
+      if (srvErr || !dbServices || dbServices.length === 0) {
+        return errorResponse('Requested services could not be found', 400);
+      }
+
+      const serviceMap = new Map(dbServices.map((s) => [s.id, s]));
+      const resolvedItems: Array<{
+        service_id: string;
+        service_name_snapshot: string;
+        quantity: number;
+        details_json: Record<string, unknown>;
+      }> = [];
+
+      let highestPriority = 'normal';
+      const priorityRank: Record<string, number> = { low: 0, normal: 1, high: 2, urgent: 3 };
+
+      for (const item of items) {
+        const svc = serviceMap.get(item.serviceId);
+        if (!svc || !svc.is_active || !svc.is_available) {
+          return errorResponse('One or more selected services are currently unavailable', 400);
+        }
+        const rawQty = Number(item.quantity ?? 1);
+        const qty = svc.allows_quantity ? Math.min(Math.max(Math.floor(rawQty), 1), 25) : 1;
+        const details =
+          item.details && typeof item.details === 'object' && !Array.isArray(item.details)
+            ? item.details
+            : {};
+
+        if (priorityRank[svc.default_priority] > priorityRank[highestPriority]) {
+          highestPriority = svc.default_priority;
+        }
+
+        resolvedItems.push({
+          service_id: svc.id,
+          service_name_snapshot: svc.name,
+          quantity: qty,
+          details_json: details,
+        });
+      }
+
+      const { data: roomInfo } = await admin
+        .from('rooms')
+        .select('room_number')
+        .eq('id', claims.room_id)
+        .single();
+
+      const categoryId =
+        typeof body?.categoryId === 'string' && body.categoryId.length > 0
+          ? body.categoryId
+          : dbServices[0].category_id;
+
+      const guestName =
+        typeof body?.guestName === 'string' ? body.guestName.trim().slice(0, 100) || null : null;
+      const specialInstructions =
+        typeof body?.specialInstructions === 'string'
+          ? body.specialInstructions.trim().slice(0, 500) || null
+          : null;
+
+      const { data: createdReq, error: insertErr } = await admin
+        .from('service_requests')
+        .insert({
+          hotel_id: claims.hotel_id,
+          room_id: claims.room_id,
+          stay_id: claims.stay_id,
+          category_id: categoryId,
+          status: 'submitted',
+          priority: highestPriority,
+          guest_name: guestName,
+          special_instructions: specialInstructions,
+        })
+        .select('*')
+        .single();
+
+      if (insertErr || !createdReq) {
+        return errorResponse('Failed to create service request', 500);
+      }
+
+      await admin.from('service_request_items').insert(
+        resolvedItems.map((ri) => ({
+          hotel_id: claims.hotel_id,
+          service_request_id: createdReq.id,
+          ...ri,
+        }))
+      );
+
+      await admin.from('request_status_history').insert({
+        hotel_id: claims.hotel_id,
+        entity_type: 'service_request',
+        entity_id: createdReq.id,
+        from_status: null,
+        to_status: 'submitted',
+        changed_by_type: 'guest',
+        note: 'Submitted via Room QR',
+      });
+
+      const summaryNames = resolvedItems.map((i) => `${i.service_name_snapshot} x${i.quantity}`).join(', ');
+      await admin.from('notifications').insert({
+        hotel_id: claims.hotel_id,
+        target_role: 'receptionist',
+        entity_type: 'service_request',
+        entity_id: createdReq.id,
+        title: `New Service Request — Room ${roomInfo?.room_number ?? ''}`,
+        body: `${createdReq.request_code}: ${summaryNames}`.slice(0, 200),
+      });
+
+      return jsonResponse({ request: createdReq }, 201);
+    }
+
+    if (req.method === 'PATCH') {
+      const body = await req.json().catch(() => null);
+      const requestId = typeof body?.requestId === 'string' ? body.requestId : '';
+      if (!requestId) return errorResponse('requestId is required', 400);
+
+      const { data: existing, error: fetchErr } = await admin
+        .from('service_requests')
+        .select('id, status, request_code, room_id, stay_id')
+        .eq('id', requestId)
+        .eq('hotel_id', claims.hotel_id)
+        .eq('room_id', claims.room_id)
+        .eq('stay_id', claims.stay_id)
+        .single();
+
+      if (fetchErr || !existing) {
+        return errorResponse('Service request not found for this room', 404);
+      }
+
+      if (!['submitted', 'pending_confirmation'].includes(existing.status)) {
+        return errorResponse('Request can no longer be cancelled because it is already in progress', 409);
+      }
+
+      const { data: updated, error: updErr } = await admin
+        .from('service_requests')
+        .update({ status: 'cancelled' })
+        .eq('id', existing.id)
+        .select('*')
+        .single();
+
+      if (updErr) return errorResponse('Unable to cancel request', 500);
+
+      await admin.from('request_status_history').insert({
+        hotel_id: claims.hotel_id,
+        entity_type: 'service_request',
+        entity_id: existing.id,
+        from_status: existing.status,
+        to_status: 'cancelled',
+        changed_by_type: 'guest',
+        note: 'Cancelled by guest',
+      });
+
+      return jsonResponse({ request: updated });
+    }
+
+    return errorResponse('Method not allowed', 405);
+  } catch (err) {
+    console.error('guest-requests error:', err);
+    return errorResponse('Internal server error', 500);
+  }
+});

@@ -3,7 +3,7 @@ import { sha256Hex } from '../_shared/crypto.ts';
 import { getGuestJwtSecret, signGuestJwt } from '../_shared/guestJwt.ts';
 import { enforceRateLimit, getClientIp } from '../_shared/rateLimit.ts';
 import { getSupabaseAdmin } from '../_shared/supabaseAdmin.ts';
-import { isValidRoomNumber, isValidUuid } from '../_shared/validators.ts';
+import { escapeLikePattern, isValidRoomNumber, isValidUuid } from '../_shared/validators.ts';
 
 Deno.serve(async (req) => {
   const cors = handleCors(req);
@@ -108,7 +108,7 @@ Deno.serve(async (req) => {
         .from('rooms')
         .select('id, room_number, floor, room_type, status, active_token_version, current_stay_id, is_active')
         .eq('hotel_id', hotel.id)
-        .ilike('room_number', roomNumber)
+        .ilike('room_number', escapeLikePattern(roomNumber.trim()))
         .eq('is_active', true)
         .maybeSingle();
 

@@ -11,6 +11,13 @@ export function isValidRoomNumber(value: unknown): value is string {
   return typeof value === 'string' && ROOM_NUMBER_REGEX.test(value.trim());
 }
 
+/**
+ * Escapes SQL LIKE/ILIKE wildcards (%, _, \) so user strings are matched literally.
+ */
+export function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
+
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 /**

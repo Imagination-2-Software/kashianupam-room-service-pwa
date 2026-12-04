@@ -4,12 +4,14 @@ import {
   CheckCircle2,
   Clock,
   ConciergeBell,
+  Download,
   UtensilsCrossed,
 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAdminAuth } from '@/features/admin/context/AdminAuthContext';
 import { StatusBadge } from '@/shared/components/StatusBadge';
+import { generateShiftReportCsv, triggerCsvDownload } from '@/shared/lib/csvExport';
 import { formatCurrency, formatRelativeTime } from '@/shared/lib/formatters';
 import { supabase } from '@/shared/lib/supabaseClient';
 import type { FoodOrder, Room, ServiceRequest } from '@/shared/types/domain';
@@ -18,6 +20,49 @@ export function AdminDashboardPage() {
   const { activeHotelId, activeMembership } = useAdminAuth();
   const queryClient = useQueryClient();
   const currency = activeMembership?.hotels.currency_code ?? 'INR';
+  const hotelName = activeMembership?.hotels.name ?? 'Hotel Kashi Anupam';
+
+  const [reportDate, setReportDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [exporting, setExporting] = useState(false);
+
+  const handleExportShiftCsv = async () => {
+    if (!activeHotelId) return;
+    setExporting(true);
+    try {
+      const start = new Date(`${reportDate}T00:00:00`);
+      const end = new Date(`${reportDate}T23:59:59.999`);
+
+      const [{ data: dayOrders }, { data: dayRequests }] = await Promise.all([
+        supabase
+          .from('food_orders')
+          .select('*, rooms(room_number), food_order_items(*)')
+          .eq('hotel_id', activeHotelId)
+          .gte('created_at', start.toISOString())
+          .lte('created_at', end.toISOString())
+          .order('created_at', { ascending: true }),
+        supabase
+          .from('service_requests')
+          .select('*, rooms(room_number), service_request_items(*)')
+          .eq('hotel_id', activeHotelId)
+          .gte('created_at', start.toISOString())
+          .lte('created_at', end.toISOString())
+          .order('created_at', { ascending: true }),
+      ]);
+
+      const csv = generateShiftReportCsv(
+        hotelName,
+        reportDate,
+        currency,
+        (dayOrders as FoodOrder[] | null) ?? [],
+        (dayRequests as ServiceRequest[] | null) ?? []
+      );
+
+      const safeSlug = hotelName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      triggerCsvDownload(`${safeSlug}-shift-report-${reportDate}.csv`, csv);
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const { data: stats, isLoading } = useQuery({
     queryKey: ['admin-dashboard-stats', activeHotelId],
@@ -141,11 +186,32 @@ export function AdminDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Operations Overview</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Live hotel room service requests, dining orders, and room occupancy.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-slate-900">Operations Overview</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Live hotel room service requests, dining orders, and room occupancy.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-xs">
+          <input
+            type="date"
+            value={reportDate}
+            onChange={(e) => setReportDate(e.target.value)}
+            aria-label="Shift report date"
+            className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700"
+          />
+          <button
+            type="button"
+            onClick={() => void handleExportShiftCsv()}
+            disabled={exporting}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
+          >
+            <Download className="h-3.5 w-3.5 text-amber-400" />
+            {exporting ? 'Exporting...' : 'Export Shift CSV'}
+          </button>
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">

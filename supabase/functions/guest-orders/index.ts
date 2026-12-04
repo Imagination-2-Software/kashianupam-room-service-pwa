@@ -9,31 +9,35 @@ Deno.serve(async (req) => {
 
   try {
     const admin = getSupabaseAdmin();
-    const session = await verifyActiveGuestSession(req, admin);
+    const [session, body] = await Promise.all([
+      verifyActiveGuestSession(req, admin),
+      req.json().catch(() => null),
+    ]);
     if ('error' in session) {
       return errorResponse(session.error, session.status);
     }
 
-    const { claims } = session;
+    const { claims, roomNumber } = session;
 
     if (req.method === 'POST') {
-      const allowed = await enforceRateLimit(admin, `guest_order:${claims.room_id}`, 15, 600);
-      if (!allowed) {
-        return errorResponse('Too many orders submitted recently. Please wait a few minutes.', 429);
-      }
-
-      const body = await req.json().catch(() => null);
       const items = Array.isArray(body?.items) ? body.items : [];
       if (items.length === 0 || items.length > 30) {
         return errorResponse('Order must contain between 1 and 30 items', 400);
       }
 
       const itemIds = items.map((i: { foodItemId?: string }) => i.foodItemId).filter(Boolean);
-      const { data: dbItems, error: itemErr } = await admin
-        .from('food_items')
-        .select('id, name, price, is_available, is_visible')
-        .eq('hotel_id', claims.hotel_id)
-        .in('id', itemIds);
+      const [allowed, { data: dbItems, error: itemErr }] = await Promise.all([
+        enforceRateLimit(admin, `guest_order:${claims.room_id}`, 15, 600),
+        admin
+          .from('food_items')
+          .select('id, name, price, is_available, is_visible')
+          .eq('hotel_id', claims.hotel_id)
+          .in('id', itemIds),
+      ]);
+
+      if (!allowed) {
+        return errorResponse('Too many orders submitted recently. Please wait a few minutes.', 429);
+      }
 
       if (itemErr || !dbItems || dbItems.length === 0) {
         return errorResponse('Selected menu items could not be found', 400);
@@ -77,12 +81,6 @@ Deno.serve(async (req) => {
         });
       }
 
-      const { data: roomInfo } = await admin
-        .from('rooms')
-        .select('room_number')
-        .eq('id', claims.room_id)
-        .single();
-
       const guestName =
         typeof body?.guestName === 'string' ? body.guestName.trim().slice(0, 100) || null : null;
       const specialInstructions =
@@ -109,39 +107,39 @@ Deno.serve(async (req) => {
         return errorResponse('Failed to submit food order', 500);
       }
 
-      await admin.from('food_order_items').insert(
-        resolvedItems.map((ri) => ({
-          hotel_id: claims.hotel_id,
-          food_order_id: createdOrder.id,
-          ...ri,
-        }))
-      );
-
-      await admin.from('request_status_history').insert({
-        hotel_id: claims.hotel_id,
-        entity_type: 'food_order',
-        entity_id: createdOrder.id,
-        from_status: null,
-        to_status: 'submitted',
-        changed_by_type: 'guest',
-        note: 'Food order submitted via Room QR (offline payment)',
-      });
-
       const summaryNames = resolvedItems.map((i) => `${i.item_name_snapshot} x${i.quantity}`).join(', ');
-      await admin.from('notifications').insert({
-        hotel_id: claims.hotel_id,
-        target_role: 'restaurant_staff',
-        entity_type: 'food_order',
-        entity_id: createdOrder.id,
-        title: `New Food Order — Room ${roomInfo?.room_number ?? ''}`,
-        body: `${createdOrder.order_code}: ${summaryNames}`.slice(0, 200),
-      });
+
+      await Promise.all([
+        admin.from('food_order_items').insert(
+          resolvedItems.map((ri) => ({
+            hotel_id: claims.hotel_id,
+            food_order_id: createdOrder.id,
+            ...ri,
+          }))
+        ),
+        admin.from('request_status_history').insert({
+          hotel_id: claims.hotel_id,
+          entity_type: 'food_order',
+          entity_id: createdOrder.id,
+          from_status: null,
+          to_status: 'submitted',
+          changed_by_type: 'guest',
+          note: 'Food order submitted via Room QR (offline payment)',
+        }),
+        admin.from('notifications').insert({
+          hotel_id: claims.hotel_id,
+          target_role: 'restaurant_staff',
+          entity_type: 'food_order',
+          entity_id: createdOrder.id,
+          title: `New Food Order — Room ${roomNumber}`,
+          body: `${createdOrder.order_code}: ${summaryNames}`.slice(0, 200),
+        }),
+      ]);
 
       return jsonResponse({ order: createdOrder }, 201);
     }
 
     if (req.method === 'PATCH') {
-      const body = await req.json().catch(() => null);
       const orderId = typeof body?.orderId === 'string' ? body.orderId : '';
       if (!orderId) return errorResponse('orderId is required', 400);
 

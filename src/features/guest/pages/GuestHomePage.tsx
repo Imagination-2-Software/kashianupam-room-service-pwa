@@ -140,7 +140,7 @@ export function GuestHomePage() {
       setSubmittedCode(data.request.request_code);
       setQuickCart({});
       setSearch('');
-      await queryClient.invalidateQueries({ queryKey: ['guest-my-requests'] });
+      void queryClient.invalidateQueries({ queryKey: ['guest-my-requests'] });
     } catch (err) {
       setSubmitError((err as Error).message);
     } finally {

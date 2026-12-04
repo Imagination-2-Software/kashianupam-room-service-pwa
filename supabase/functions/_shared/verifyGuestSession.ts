@@ -4,7 +4,7 @@ import { getGuestJwtSecret, verifyGuestJwt, type GuestJwtClaims } from './guestJ
 export async function verifyActiveGuestSession(
   req: Request,
   admin: SupabaseClient
-): Promise<{ claims: GuestJwtClaims } | { error: string; status: number }> {
+): Promise<{ claims: GuestJwtClaims; roomNumber: string } | { error: string; status: number }> {
   const authHeader = req.headers.get('Authorization');
   if (!authHeader?.startsWith('Bearer ')) {
     return { error: 'Missing guest session authorization', status: 401 };
@@ -18,7 +18,7 @@ export async function verifyActiveGuestSession(
 
   const { data: room, error } = await admin
     .from('rooms')
-    .select('id, hotel_id, active_token_version, current_stay_id, is_active, hotels!inner(is_active)')
+    .select('id, hotel_id, room_number, active_token_version, current_stay_id, is_active, hotels!inner(is_active)')
     .eq('id', claims.room_id)
     .eq('hotel_id', claims.hotel_id)
     .single();
@@ -40,5 +40,5 @@ export async function verifyActiveGuestSession(
     return { error: 'Room stay session has been reset. Please re-scan the QR code.', status: 401 };
   }
 
-  return { claims };
+  return { claims, roomNumber: room.room_number };
 }

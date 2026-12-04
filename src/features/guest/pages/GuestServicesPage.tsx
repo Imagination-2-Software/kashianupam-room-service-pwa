@@ -207,7 +207,7 @@ export function GuestServicesPage() {
       setSubmittedCode(data.request.request_code);
       setSelected({});
       setNotes('');
-      await queryClient.invalidateQueries({ queryKey: ['guest-my-requests'] });
+      void queryClient.invalidateQueries({ queryKey: ['guest-my-requests'] });
     } catch (err) {
       setError((err as Error).message);
     } finally {

@@ -9,31 +9,36 @@ Deno.serve(async (req) => {
 
   try {
     const admin = getSupabaseAdmin();
-    const session = await verifyActiveGuestSession(req, admin);
+    const [session, body] = await Promise.all([
+      verifyActiveGuestSession(req, admin),
+      req.json().catch(() => null),
+    ]);
     if ('error' in session) {
       return errorResponse(session.error, session.status);
     }
 
-    const { claims } = session;
+    const { claims, roomNumber } = session;
 
     if (req.method === 'POST') {
-      const allowed = await enforceRateLimit(admin, `guest_req:${claims.room_id}`, 20, 600);
-      if (!allowed) {
-        return errorResponse('Too many requests submitted recently. Please wait a few minutes.', 429);
-      }
-
-      const body = await req.json().catch(() => null);
       const items = Array.isArray(body?.items) ? body.items : [];
       if (items.length === 0 || items.length > 20) {
         return errorResponse('Select between 1 and 20 service items', 400);
       }
 
       const serviceIds = items.map((i: { serviceId?: string }) => i.serviceId).filter(Boolean);
-      const { data: dbServices, error: srvErr } = await admin
-        .from('services')
-        .select('id, category_id, name, default_priority, is_available, is_active, allows_quantity')
-        .eq('hotel_id', claims.hotel_id)
-        .in('id', serviceIds);
+
+      const [allowed, { data: dbServices, error: srvErr }] = await Promise.all([
+        enforceRateLimit(admin, `guest_req:${claims.room_id}`, 20, 600),
+        admin
+          .from('services')
+          .select('id, category_id, name, default_priority, is_available, is_active, allows_quantity')
+          .eq('hotel_id', claims.hotel_id)
+          .in('id', serviceIds),
+      ]);
+
+      if (!allowed) {
+        return errorResponse('Too many requests submitted recently. Please wait a few minutes.', 429);
+      }
 
       if (srvErr || !dbServices || dbServices.length === 0) {
         return errorResponse('Requested services could not be found', 400);
@@ -74,12 +79,6 @@ Deno.serve(async (req) => {
         });
       }
 
-      const { data: roomInfo } = await admin
-        .from('rooms')
-        .select('room_number')
-        .eq('id', claims.room_id)
-        .single();
-
       const categoryId =
         typeof body?.categoryId === 'string' && body.categoryId.length > 0
           ? body.categoryId
@@ -111,39 +110,39 @@ Deno.serve(async (req) => {
         return errorResponse('Failed to create service request', 500);
       }
 
-      await admin.from('service_request_items').insert(
-        resolvedItems.map((ri) => ({
-          hotel_id: claims.hotel_id,
-          service_request_id: createdReq.id,
-          ...ri,
-        }))
-      );
-
-      await admin.from('request_status_history').insert({
-        hotel_id: claims.hotel_id,
-        entity_type: 'service_request',
-        entity_id: createdReq.id,
-        from_status: null,
-        to_status: 'submitted',
-        changed_by_type: 'guest',
-        note: 'Submitted via Room QR',
-      });
-
       const summaryNames = resolvedItems.map((i) => `${i.service_name_snapshot} x${i.quantity}`).join(', ');
-      await admin.from('notifications').insert({
-        hotel_id: claims.hotel_id,
-        target_role: 'receptionist',
-        entity_type: 'service_request',
-        entity_id: createdReq.id,
-        title: `New Service Request — Room ${roomInfo?.room_number ?? ''}`,
-        body: `${createdReq.request_code}: ${summaryNames}`.slice(0, 200),
-      });
+
+      await Promise.all([
+        admin.from('service_request_items').insert(
+          resolvedItems.map((ri) => ({
+            hotel_id: claims.hotel_id,
+            service_request_id: createdReq.id,
+            ...ri,
+          }))
+        ),
+        admin.from('request_status_history').insert({
+          hotel_id: claims.hotel_id,
+          entity_type: 'service_request',
+          entity_id: createdReq.id,
+          from_status: null,
+          to_status: 'submitted',
+          changed_by_type: 'guest',
+          note: 'Submitted via Room QR',
+        }),
+        admin.from('notifications').insert({
+          hotel_id: claims.hotel_id,
+          target_role: 'receptionist',
+          entity_type: 'service_request',
+          entity_id: createdReq.id,
+          title: `New Service Request — Room ${roomNumber}`,
+          body: `${createdReq.request_code}: ${summaryNames}`.slice(0, 200),
+        }),
+      ]);
 
       return jsonResponse({ request: createdReq }, 201);
     }
 
     if (req.method === 'PATCH') {
-      const body = await req.json().catch(() => null);
       const requestId = typeof body?.requestId === 'string' ? body.requestId : '';
       if (!requestId) return errorResponse('requestId is required', 400);
 

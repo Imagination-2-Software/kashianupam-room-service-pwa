@@ -3,9 +3,9 @@ project_id = "smartstay"
 [api]
 enabled = true
 port = 54321
-schemas = ["public", "graphql_public"]
+schemas = ["public"]
 extra_search_path = ["public", "extensions"]
-max_rows = 1000
+max_rows = 500
 
 [db]
 port = 54322

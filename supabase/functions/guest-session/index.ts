@@ -308,7 +308,6 @@ Deno.serve(async (req) => {
       return errorResponse(err.message, 413, 'PAYLOAD_TOO_LARGE');
     }
     console.error('guest-session error:', err);
-    const message = err instanceof Error ? err.message : 'Unable to initialize room session';
-    return errorResponse(message, 500);
+    return errorResponse('Unable to initialize room session', 500, 'INTERNAL_ERROR');
   }
 });

@@ -194,12 +194,20 @@ export function AdminStaffPage() {
                     <td className="px-5 py-3.5 text-right">
                       {member.role !== 'super_admin' && (
                         <button
-                          onClick={() =>
-                            updateStaff.mutate({
-                              hotelUserId: member.id,
-                              isActive: !member.is_active,
-                            })
-                          }
+                          onClick={() => {
+                            const actionLabel = member.is_active ? 'Deactivate' : 'Activate';
+                            if (
+                              !member.is_active ||
+                              window.confirm(
+                                `${actionLabel} staff account for ${member.user_profiles?.full_name}?`
+                              )
+                            ) {
+                              updateStaff.mutate({
+                                hotelUserId: member.id,
+                                isActive: !member.is_active,
+                              });
+                            }
+                          }}
                           className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
                         >
                           {member.is_active ? 'Deactivate' : 'Activate'}

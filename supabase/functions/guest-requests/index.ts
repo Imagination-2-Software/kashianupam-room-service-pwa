@@ -1,7 +1,7 @@
 import { errorResponse, handleCors, jsonResponse } from '../_shared/cors.ts';
 import { enforceRateLimit } from '../_shared/rateLimit.ts';
 import { getSupabaseAdmin } from '../_shared/supabaseAdmin.ts';
-import { isValidUuid } from '../_shared/validators.ts';
+import { isValidUuid, sanitizeServiceDetails } from '../_shared/validators.ts';
 import { verifyActiveGuestSession } from '../_shared/verifyGuestSession.ts';
 
 Deno.serve(async (req) => {
@@ -69,10 +69,7 @@ Deno.serve(async (req) => {
         }
         const rawQty = Number(item.quantity ?? 1);
         const qty = svc.allows_quantity ? Math.min(Math.max(Math.floor(rawQty), 1), 25) : 1;
-        const details =
-          item.details && typeof item.details === 'object' && !Array.isArray(item.details)
-            ? item.details
-            : {};
+        const details = sanitizeServiceDetails(item.details);
 
         if (priorityRank[svc.default_priority] > priorityRank[highestPriority]) {
           highestPriority = svc.default_priority;

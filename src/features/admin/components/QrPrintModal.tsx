@@ -63,6 +63,13 @@ export function QrPrintModal({ room, onClose, onRegenerated }: QrPrintModalProps
 
   const handleRegenerate = async () => {
     if (!session?.access_token) return;
+    if (
+      !window.confirm(
+        `Regenerate QR code for Room ${room.room_number}? This immediately revokes the previous QR code and logs out active guest sessions for this room.`
+      )
+    ) {
+      return;
+    }
     setRegenerating(true);
     setError(null);
     try {

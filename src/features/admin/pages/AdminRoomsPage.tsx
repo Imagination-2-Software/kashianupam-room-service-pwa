@@ -111,8 +111,15 @@ export function AdminRoomsPage() {
     },
   });
 
-  const handleResetStay = async (roomId: string) => {
+  const handleResetStay = async (room: Room) => {
     if (!session?.access_token) return;
+    if (
+      !window.confirm(
+        `Reset guest stay session for Room ${room.room_number}? Previous requests will no longer be visible to the next guest.`
+      )
+    ) {
+      return;
+    }
     await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-qr`, {
       method: 'POST',
       headers: {
@@ -120,7 +127,7 @@ export function AdminRoomsPage() {
         Authorization: `Bearer ${session.access_token}`,
         apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string,
       },
-      body: JSON.stringify({ action: 'reset_stay', roomId }),
+      body: JSON.stringify({ action: 'reset_stay', roomId: room.id }),
     });
     await queryClient.invalidateQueries({ queryKey: ['admin-rooms', activeHotelId] });
   };
@@ -237,7 +244,7 @@ export function AdminRoomsPage() {
                           <History className="h-3.5 w-3.5" />
                         </button>
                         <button
-                          onClick={() => void handleResetStay(room.id)}
+                          onClick={() => void handleResetStay(room)}
                           className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
                           title="Reset Guest Stay Session (Checkout)"
                         >
@@ -245,7 +252,15 @@ export function AdminRoomsPage() {
                         </button>
                         {isAdmin && (
                           <button
-                            onClick={() => deactivateRoom.mutate(room.id)}
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  `Deactivate Room ${room.room_number}? Guests will no longer be able to access concierge services for this room.`
+                                )
+                              ) {
+                                deactivateRoom.mutate(room.id);
+                              }
+                            }}
                             className="inline-flex items-center rounded-lg border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50"
                             title="Deactivate Room"
                           >

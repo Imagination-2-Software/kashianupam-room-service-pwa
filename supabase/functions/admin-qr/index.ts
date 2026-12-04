@@ -5,6 +5,8 @@ import {
   generateOpaqueToken,
   sha256Hex,
 } from '../_shared/crypto.ts';
+import { enforceRateLimit } from '../_shared/rateLimit.ts';
+import { PayloadTooLargeError, parseBoundedJson } from '../_shared/requestGuard.ts';
 import { getAuthenticatedStaffUser, getSupabaseAdmin } from '../_shared/supabaseAdmin.ts';
 import { getStaffRoleForHotel, isValidUuid } from '../_shared/validators.ts';
 
@@ -53,6 +55,10 @@ Deno.serve(async (req) => {
     }
 
     const admin = getSupabaseAdmin();
+    const allowed = await enforceRateLimit(admin, `admin_qr:${user.id}`, 60, 60);
+    if (!allowed) {
+      return errorResponse('Too many QR requests. Please wait a moment.', 429);
+    }
 
     if (req.method === 'GET') {
       const url = new URL(req.url);
@@ -137,7 +143,7 @@ Deno.serve(async (req) => {
     }
 
     if (req.method === 'POST') {
-      const body = await req.json().catch(() => null);
+      const body = await parseBoundedJson(req);
       const action = body?.action;
       const roomId = body?.roomId;
       const hotelId = body?.hotelId;
@@ -249,6 +255,9 @@ Deno.serve(async (req) => {
 
     return errorResponse('Method not allowed', 405);
   } catch (err) {
+    if (err instanceof PayloadTooLargeError) {
+      return errorResponse(err.message, 413);
+    }
     console.error('admin-qr error:', err);
     return errorResponse('Internal server error', 500);
   }

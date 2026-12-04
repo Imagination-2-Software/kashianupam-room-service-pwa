@@ -1,4 +1,6 @@
 import { errorResponse, handleCors, jsonResponse } from '../_shared/cors.ts';
+import { enforceRateLimit } from '../_shared/rateLimit.ts';
+import { PayloadTooLargeError, parseBoundedJson } from '../_shared/requestGuard.ts';
 import { getAuthenticatedStaffUser, getSupabaseAdmin } from '../_shared/supabaseAdmin.ts';
 import { getStaffRoleForHotel, isValidUuid } from '../_shared/validators.ts';
 
@@ -18,7 +20,12 @@ Deno.serve(async (req) => {
     if (!caller) return errorResponse('Unauthorized', 401);
 
     const admin = getSupabaseAdmin();
-    const body = await req.json().catch(() => null);
+    const allowed = await enforceRateLimit(admin, `admin_staff:${caller.id}`, 20, 60, true);
+    if (!allowed) {
+      return errorResponse('Rate limit exceeded for staff management', 429);
+    }
+
+    const body = await parseBoundedJson(req);
     const hotelId = body?.hotelId;
 
     if (!isValidUuid(hotelId)) return errorResponse('Valid hotelId UUID is required', 400);
@@ -150,6 +157,9 @@ Deno.serve(async (req) => {
 
     return errorResponse('Method not allowed', 405);
   } catch (err) {
+    if (err instanceof PayloadTooLargeError) {
+      return errorResponse(err.message, 413);
+    }
     console.error('admin-staff error:', err);
     return errorResponse('Internal server error', 500);
   }

@@ -346,7 +346,7 @@ export function AdminMenuPage() {
                   <input
                     type="number"
                     step="0.01"
-                    {...register('price')}
+                    {...register('price', { valueAsNumber: true })}
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                   />
                 </div>
@@ -366,7 +366,7 @@ export function AdminMenuPage() {
                   <label className="mb-1 block text-xs font-semibold text-slate-600">Prep (min)</label>
                   <input
                     type="number"
-                    {...register('prep_time_minutes')}
+                    {...register('prep_time_minutes', { valueAsNumber: true })}
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                   />
                 </div>

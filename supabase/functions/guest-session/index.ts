@@ -2,6 +2,7 @@ import { errorResponse, handleCors, jsonResponse } from '../_shared/cors.ts';
 import { sha256Hex } from '../_shared/crypto.ts';
 import { getGuestJwtSecret, signGuestJwt } from '../_shared/guestJwt.ts';
 import { enforceRateLimit, getClientIp } from '../_shared/rateLimit.ts';
+import { PayloadTooLargeError, parseBoundedJson } from '../_shared/requestGuard.ts';
 import { getSupabaseAdmin } from '../_shared/supabaseAdmin.ts';
 import { escapeLikePattern, isValidRoomNumber, isValidUuid } from '../_shared/validators.ts';
 
@@ -65,13 +66,13 @@ Deno.serve(async (req) => {
       return errorResponse('Method not allowed', 405);
     }
 
-    // Rate limit session initialization: max 25 attempts per 2 minutes per IP
-    const allowed = await enforceRateLimit(admin, `qr_session:${ip}`, 25, 120);
+    // Rate limit session initialization: max 25 attempts per 2 minutes per IP (fail closed)
+    const allowed = await enforceRateLimit(admin, `qr_session:${ip}`, 25, 120, true);
     if (!allowed) {
       return errorResponse('Too many attempts. Please wait a moment.', 429, 'RATE_LIMITED');
     }
 
-    const body = await req.json().catch(() => null);
+    const body = await parseBoundedJson(req);
     const hotelToken = typeof body?.hotelToken === 'string' ? body.hotelToken.trim() : '';
     const hotelId = typeof body?.hotelId === 'string' ? body.hotelId.trim() : '';
     const roomNumber = typeof body?.roomNumber === 'string' ? body.roomNumber.trim() : '';
@@ -303,6 +304,9 @@ Deno.serve(async (req) => {
       },
     });
   } catch (err) {
+    if (err instanceof PayloadTooLargeError) {
+      return errorResponse(err.message, 413, 'PAYLOAD_TOO_LARGE');
+    }
     console.error('guest-session error:', err);
     const message = err instanceof Error ? err.message : 'Unable to initialize room session';
     return errorResponse(message, 500);

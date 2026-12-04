@@ -1,5 +1,6 @@
 import { errorResponse, handleCors, jsonResponse } from '../_shared/cors.ts';
 import { enforceRateLimit } from '../_shared/rateLimit.ts';
+import { PayloadTooLargeError, parseBoundedJson } from '../_shared/requestGuard.ts';
 import { getSupabaseAdmin } from '../_shared/supabaseAdmin.ts';
 import { isValidUuid } from '../_shared/validators.ts';
 import { verifyActiveGuestSession } from '../_shared/verifyGuestSession.ts';
@@ -12,7 +13,7 @@ Deno.serve(async (req) => {
     const admin = getSupabaseAdmin();
     const [session, body] = await Promise.all([
       verifyActiveGuestSession(req, admin),
-      req.json().catch(() => null),
+      parseBoundedJson(req),
     ]);
     if ('error' in session) {
       return errorResponse(session.error, session.status);
@@ -191,6 +192,9 @@ Deno.serve(async (req) => {
 
     return errorResponse('Method not allowed', 405);
   } catch (err) {
+    if (err instanceof PayloadTooLargeError) {
+      return errorResponse(err.message, 413, 'PAYLOAD_TOO_LARGE');
+    }
     console.error('guest-orders error:', err);
     return errorResponse('Internal server error', 500);
   }

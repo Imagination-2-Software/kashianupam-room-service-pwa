@@ -38,21 +38,21 @@ export const foodItemFormSchema = z.object({
   category_id: z.string().uuid('Select a category'),
   name: z.string().trim().min(2, 'Item name is required').max(120),
   description: z.string().trim().max(500).optional().nullable(),
-  price: z.coerce.number().min(0, 'Price cannot be negative').max(100000),
+  price: z.number().min(0, 'Price cannot be negative').max(100000),
   dietary_type: z.enum(['veg', 'non_veg', 'vegan', 'egg']),
-  prep_time_minutes: z.coerce.number().int().min(1).max(180).optional().nullable(),
-  is_available: z.boolean().default(true),
-  is_visible: z.boolean().default(true),
+  prep_time_minutes: z.number().int().min(1).max(180).optional().nullable(),
+  is_available: z.boolean(),
+  is_visible: z.boolean(),
 });
 
 export const serviceFormSchema = z.object({
   category_id: z.string().uuid('Select a category'),
   name: z.string().trim().min(2, 'Service name is required').max(120),
   description: z.string().trim().max(400).optional().nullable(),
-  icon: z.string().trim().min(1).max(50).default('concierge-bell'),
-  allows_quantity: z.boolean().default(true),
-  default_priority: z.enum(['low', 'normal', 'high', 'urgent']).default('normal'),
-  is_available: z.boolean().default(true),
+  icon: z.string().trim().min(1).max(50),
+  allows_quantity: z.boolean(),
+  default_priority: z.enum(['low', 'normal', 'high', 'urgent']),
+  is_available: z.boolean(),
 });
 
 export const staffCreateSchema = z.object({

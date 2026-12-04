@@ -121,7 +121,8 @@ export function AdminRequestsPage() {
       const { error } = await supabase
         .from('service_requests')
         .update(updates)
-        .eq('id', req.id);
+        .eq('id', req.id)
+        .eq('hotel_id', activeHotelId!);
       if (error) throw error;
 
       if (toStatus && toStatus !== req.status) {

@@ -1,6 +1,7 @@
 import { errorResponse, handleCors, jsonResponse } from '../_shared/cors.ts';
 import { enforceRateLimit } from '../_shared/rateLimit.ts';
 import { getSupabaseAdmin } from '../_shared/supabaseAdmin.ts';
+import { isValidUuid } from '../_shared/validators.ts';
 import { verifyActiveGuestSession } from '../_shared/verifyGuestSession.ts';
 
 Deno.serve(async (req) => {
@@ -25,7 +26,13 @@ Deno.serve(async (req) => {
         return errorResponse('Select between 1 and 20 service items', 400);
       }
 
-      const serviceIds = items.map((i: { serviceId?: string }) => i.serviceId).filter(Boolean);
+      const serviceIds = items
+        .map((i: { serviceId?: unknown }) => i.serviceId)
+        .filter((id): id is string => isValidUuid(id));
+
+      if (serviceIds.length !== items.length) {
+        return errorResponse('Invalid service identifier', 400);
+      }
 
       const [allowed, { data: dbServices, error: srvErr }] = await Promise.all([
         enforceRateLimit(admin, `guest_req:${claims.room_id}`, 20, 600),
@@ -79,10 +86,19 @@ Deno.serve(async (req) => {
         });
       }
 
-      const categoryId =
-        typeof body?.categoryId === 'string' && body.categoryId.length > 0
-          ? body.categoryId
-          : dbServices[0].category_id;
+      let categoryId = dbServices[0].category_id;
+      if (isValidUuid(body?.categoryId)) {
+        const { data: ownedCat } = await admin
+          .from('service_categories')
+          .select('id')
+          .eq('id', body.categoryId)
+          .eq('hotel_id', claims.hotel_id)
+          .maybeSingle();
+        if (!ownedCat) {
+          return errorResponse('Category does not belong to this hotel', 403);
+        }
+        categoryId = ownedCat.id;
+      }
 
       const guestName =
         typeof body?.guestName === 'string' ? body.guestName.trim().slice(0, 100) || null : null;
@@ -143,8 +159,8 @@ Deno.serve(async (req) => {
     }
 
     if (req.method === 'PATCH') {
-      const requestId = typeof body?.requestId === 'string' ? body.requestId : '';
-      if (!requestId) return errorResponse('requestId is required', 400);
+      const requestId = body?.requestId;
+      if (!isValidUuid(requestId)) return errorResponse('Valid requestId UUID is required', 400);
 
       const { data: existing, error: fetchErr } = await admin
         .from('service_requests')

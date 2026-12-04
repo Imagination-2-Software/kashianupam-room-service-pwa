@@ -95,6 +95,25 @@ Deno.serve(async (req) => {
       const hotelUserId = body?.hotelUserId;
       if (!isValidUuid(hotelUserId)) return errorResponse('Valid hotelUserId UUID is required', 400);
 
+      const { data: targetRow, error: targetErr } = await admin
+        .from('hotel_users')
+        .select('id, user_id, role, hotel_id')
+        .eq('id', hotelUserId)
+        .eq('hotel_id', hotelId)
+        .maybeSingle();
+
+      if (targetErr || !targetRow) {
+        return errorResponse('Staff record not found in this hotel', 404);
+      }
+
+      if (targetRow.role === 'super_admin' && callerRole !== 'super_admin') {
+        return errorResponse('Cannot modify a super administrator account', 403);
+      }
+
+      if (targetRow.user_id === caller.id && body?.isActive === false) {
+        return errorResponse('You cannot deactivate your own account', 400);
+      }
+
       const updates: Record<string, unknown> = {};
       if (typeof body?.isActive === 'boolean') updates.is_active = body.isActive;
       if (body?.role && ALLOWED_ASSIGNABLE_ROLES.includes(body.role)) {

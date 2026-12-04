@@ -1,6 +1,7 @@
 import { errorResponse, handleCors, jsonResponse } from '../_shared/cors.ts';
 import { enforceRateLimit } from '../_shared/rateLimit.ts';
 import { getSupabaseAdmin } from '../_shared/supabaseAdmin.ts';
+import { isValidUuid } from '../_shared/validators.ts';
 import { verifyActiveGuestSession } from '../_shared/verifyGuestSession.ts';
 
 Deno.serve(async (req) => {
@@ -25,7 +26,13 @@ Deno.serve(async (req) => {
         return errorResponse('Order must contain between 1 and 30 items', 400);
       }
 
-      const itemIds = items.map((i: { foodItemId?: string }) => i.foodItemId).filter(Boolean);
+      const itemIds = items
+        .map((i: { foodItemId?: unknown }) => i.foodItemId)
+        .filter((id): id is string => isValidUuid(id));
+
+      if (itemIds.length !== items.length) {
+        return errorResponse('Invalid food item identifier', 400);
+      }
       const [allowed, { data: dbItems, error: itemErr }] = await Promise.all([
         enforceRateLimit(admin, `guest_order:${claims.room_id}`, 15, 600),
         admin
@@ -140,8 +147,8 @@ Deno.serve(async (req) => {
     }
 
     if (req.method === 'PATCH') {
-      const orderId = typeof body?.orderId === 'string' ? body.orderId : '';
-      if (!orderId) return errorResponse('orderId is required', 400);
+      const orderId = body?.orderId;
+      if (!isValidUuid(orderId)) return errorResponse('Valid orderId UUID is required', 400);
 
       const { data: existing, error: fetchErr } = await admin
         .from('food_orders')

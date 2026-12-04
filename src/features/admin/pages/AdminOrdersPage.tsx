@@ -73,7 +73,11 @@ export function AdminOrdersPage() {
       const updates: Record<string, unknown> = { status: toStatus };
       if (reason !== undefined) updates.rejection_reason = reason;
 
-      const { error } = await supabase.from('food_orders').update(updates).eq('id', order.id);
+      const { error } = await supabase
+        .from('food_orders')
+        .update(updates)
+        .eq('id', order.id)
+        .eq('hotel_id', activeHotelId!);
       if (error) throw error;
 
       await supabase.from('request_status_history').insert({

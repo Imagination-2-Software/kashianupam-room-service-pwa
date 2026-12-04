@@ -32,11 +32,12 @@ export function LiveRequestAlarmModal() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
-  const [alarmRequest, setAlarmRequest] = useState<ServiceRequest | null>(null);
+  const [alarmRequests, setAlarmRequests] = useState<ServiceRequest[]>([]);
+  const [exitingId, setExitingId] = useState<string | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const beepIntervalRef = useRef<number | null>(null);
-  const seenIdsRef = useRef<Set<string>>(new Set());
-  const mountedAtRef = useRef<string>(new Date().toISOString());
+  const dismissedIdsRef = useRef<Set<string>>(new Set());
+  const alertedIdsRef = useRef<Set<string>>(new Set());
 
   const ensureAudioReady = useCallback(() => {
     try {
@@ -56,7 +57,6 @@ export function LiveRequestAlarmModal() {
     }
   }, []);
 
-  // Unlock browser AudioContext on first staff interaction anywhere in /admin
   useEffect(() => {
     const unlock = () => {
       ensureAudioReady();
@@ -77,7 +77,7 @@ export function LiveRequestAlarmModal() {
   }, []);
 
   const startAlarm = useCallback(() => {
-    stopAlarm();
+    if (beepIntervalRef.current) return;
     const ctx = ensureAudioReady();
     if (!ctx) return;
 
@@ -88,77 +88,60 @@ export function LiveRequestAlarmModal() {
         playBeepBeep(activeCtx);
       }
     }, 1800);
-  }, [ensureAudioReady, stopAlarm]);
+  }, [ensureAudioReady]);
 
-  const triggerForRequest = useCallback(
-    (req: ServiceRequest) => {
-      if (seenIdsRef.current.has(req.id)) return;
-      seenIdsRef.current.add(req.id);
-      setAlarmRequest(req);
+  const syncPendingRequests = useCallback(async () => {
+    if (!activeHotelId) return;
+
+    const { data } = await supabase
+      .from('service_requests')
+      .select('*, rooms(room_number, floor, room_type), service_request_items(*)')
+      .eq('hotel_id', activeHotelId)
+      .in('status', ['submitted', 'pending_confirmation'])
+      .order('created_at', { ascending: false })
+      .limit(15);
+
+    const pending = ((data as ServiceRequest[] | null) ?? []).filter(
+      (r) => !dismissedIdsRef.current.has(r.id)
+    );
+
+    setAlarmRequests(pending);
+
+    const hasNew = pending.some((r) => !alertedIdsRef.current.has(r.id));
+    if (pending.length > 0 && hasNew) {
+      for (const r of pending) alertedIdsRef.current.add(r.id);
       startAlarm();
-      if (activeHotelId) {
-        void queryClient.invalidateQueries({ queryKey: ['admin-requests', activeHotelId] });
-        void queryClient.invalidateQueries({ queryKey: ['admin-dashboard-stats', activeHotelId] });
-      }
-    },
-    [activeHotelId, queryClient, startAlarm]
-  );
+      void queryClient.invalidateQueries({ queryKey: ['admin-requests', activeHotelId] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-dashboard-stats', activeHotelId] });
+    } else if (pending.length === 0) {
+      stopAlarm();
+    }
+  }, [activeHotelId, queryClient, startAlarm, stopAlarm]);
 
   useEffect(() => {
     if (!activeHotelId) return;
-    mountedAtRef.current = new Date().toISOString();
 
-    const fetchAndTrigger = async (requestId: string) => {
-      await new Promise((r) => setTimeout(r, 350));
-      const { data } = await supabase
-        .from('service_requests')
-        .select('*, rooms(room_number, floor, room_type), service_request_items(*)')
-        .eq('id', requestId)
-        .maybeSingle();
+    // Immediately load all existing pending requests when Admin Panel opens
+    void syncPendingRequests();
 
-      if (data) {
-        triggerForRequest(data as ServiceRequest);
-      }
-    };
-
-    // 1. Primary: Supabase Realtime listener
     const channel = supabase
       .channel(`reception-alarm-${activeHotelId}`)
       .on(
         'postgres_changes',
         {
-          event: 'INSERT',
+          event: '*',
           schema: 'public',
           table: 'service_requests',
         },
-        (payload) => {
-          const row = payload.new as { id?: string; hotel_id?: string };
-          if (row?.id && (!row.hotel_id || row.hotel_id === activeHotelId)) {
-            void fetchAndTrigger(row.id);
-          }
+        () => {
+          // Brief delay so child items finish inserting
+          window.setTimeout(() => void syncPendingRequests(), 350);
         }
       )
       .subscribe();
 
-    // 2. Fallback: 4s polling in case Realtime replication is disabled on the table
-    const pollTimer = window.setInterval(async () => {
-      const { data } = await supabase
-        .from('service_requests')
-        .select('*, rooms(room_number, floor, room_type), service_request_items(*)')
-        .eq('hotel_id', activeHotelId)
-        .eq('status', 'submitted')
-        .gt('created_at', mountedAtRef.current)
-        .order('created_at', { ascending: false })
-        .limit(5);
-
-      if (data && data.length > 0) {
-        for (const req of data as ServiceRequest[]) {
-          if (!seenIdsRef.current.has(req.id)) {
-            triggerForRequest(req);
-            break;
-          }
-        }
-      }
+    const pollTimer = window.setInterval(() => {
+      void syncPendingRequests();
     }, 4000);
 
     return () => {
@@ -166,97 +149,152 @@ export function LiveRequestAlarmModal() {
       window.clearInterval(pollTimer);
       void supabase.removeChannel(channel);
     };
-  }, [activeHotelId, stopAlarm, triggerForRequest]);
+  }, [activeHotelId, stopAlarm, syncPendingRequests]);
 
-  const handleClose = () => {
-    stopAlarm();
-    setAlarmRequest(null);
+  const handleDismissOne = (id: string) => {
+    setExitingId(id);
+    window.setTimeout(() => {
+      dismissedIdsRef.current.add(id);
+      setAlarmRequests((prev) => {
+        const next = prev.filter((r) => r.id !== id);
+        if (next.length === 0) stopAlarm();
+        return next;
+      });
+      setExitingId(null);
+    }, 220);
   };
 
-  const handleReview = () => {
+  const handleDismissAll = () => {
+    for (const r of alarmRequests) dismissedIdsRef.current.add(r.id);
     stopAlarm();
-    setAlarmRequest(null);
+    setAlarmRequests([]);
+  };
+
+  const handleReview = (id: string) => {
+    dismissedIdsRef.current.add(id);
+    stopAlarm();
+    setAlarmRequests((prev) => prev.filter((r) => r.id !== id));
     navigate('/admin/requests');
   };
 
-  if (!alarmRequest) return null;
+  if (alarmRequests.length === 0) return null;
+
+  const visibleDeck = alarmRequests.slice(0, 3);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs">
-      <div className="relative w-full max-w-md overflow-hidden rounded-2xl border-2 border-amber-500 bg-white shadow-2xl">
-        {/* Top-Right Close Button */}
-        <button
-          type="button"
-          onClick={handleClose}
-          aria-label="Close alarm popup"
-          className="absolute right-3 top-3 z-10 rounded-full bg-white/90 p-1.5 text-slate-600 shadow-xs transition hover:bg-slate-100 hover:text-slate-900"
-        >
-          <X className="h-5 w-5" />
-        </button>
-
-        {/* Alarm Header */}
-        <div className="flex items-center gap-3 bg-amber-500 px-5 py-4 pr-12 text-slate-950">
-          <div className="flex h-10 w-10 shrink-0 animate-bounce items-center justify-center rounded-xl bg-slate-950 text-amber-400">
-            <BellRing className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
-              <Volume2 className="h-3.5 w-3.5" />
-              New Guest Service Request
-            </p>
-            <h3 className="text-lg font-bold">
-              Room {alarmRequest.rooms?.room_number ?? '—'} • {alarmRequest.request_code}
-            </h3>
-          </div>
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs">
+      {alarmRequests.length > 1 && (
+        <div className="mb-3 flex w-full max-w-md items-center justify-between rounded-xl bg-slate-900 px-4 py-2 text-xs text-white shadow-lg">
+          <span className="font-semibold text-amber-400">
+            Queue: {alarmRequests.length} Pending Requests
+          </span>
+          <button
+            type="button"
+            onClick={handleDismissAll}
+            className="rounded-lg bg-slate-800 px-2.5 py-1 font-semibold text-slate-200 hover:bg-slate-700"
+          >
+            Dismiss All
+          </button>
         </div>
+      )}
 
-        {/* Request Details */}
-        <div className="space-y-3 p-5">
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              Requested Services
-            </p>
-            <ul className="mt-1.5 space-y-1 text-sm font-semibold text-slate-900">
-              {alarmRequest.service_request_items?.length ? (
-                alarmRequest.service_request_items.map((item) => (
-                  <li key={item.id}>
-                    • {item.service_name_snapshot} × {item.quantity}
-                  </li>
-                ))
-              ) : (
-                <li>• New service request</li>
-              )}
-            </ul>
-          </div>
+      {/* Layered Card Stack Queue */}
+      <div className="relative w-full max-w-md pb-6">
+        {visibleDeck.map((req, index) => {
+          const isFront = index === 0;
+          const isExiting = exitingId === req.id;
 
-          {alarmRequest.special_instructions && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
-              <strong>Note:</strong> {alarmRequest.special_instructions}
+          const stackClasses = isExiting
+            ? 'z-40 -translate-y-4 scale-95 opacity-0 pointer-events-none'
+            : index === 0
+              ? 'z-30 translate-y-0 scale-100 opacity-100'
+              : index === 1
+                ? 'z-20 translate-y-3 scale-[0.96] opacity-90 pointer-events-none'
+                : 'z-10 translate-y-6 scale-[0.92] opacity-75 pointer-events-none';
+
+          return (
+            <div
+              key={req.id}
+              className={`${
+                isFront ? 'relative' : 'absolute inset-x-0 top-0'
+              } w-full overflow-hidden rounded-2xl border-2 border-amber-500 bg-white shadow-2xl transition-all duration-300 ease-out ${stackClasses}`}
+            >
+              {/* Top-Right Close Button */}
+              <button
+                type="button"
+                onClick={() => handleDismissOne(req.id)}
+                aria-label="Close alarm popup"
+                className="absolute right-3 top-3 z-10 rounded-full bg-white/90 p-1.5 text-slate-600 shadow-xs transition hover:bg-slate-100 hover:text-slate-900"
+              >
+                <X className="h-5 w-5" />
+              </button>
+
+              {/* Alarm Header */}
+              <div className="flex items-center gap-3 bg-amber-500 px-5 py-4 pr-12 text-slate-950">
+                <div className="flex h-10 w-10 shrink-0 animate-bounce items-center justify-center rounded-xl bg-slate-950 text-amber-400">
+                  <BellRing className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
+                    <Volume2 className="h-3.5 w-3.5" />
+                    New Guest Service Request
+                  </p>
+                  <h3 className="text-lg font-bold">
+                    Room {req.rooms?.room_number ?? '—'} • {req.request_code}
+                  </h3>
+                </div>
+              </div>
+
+              {/* Request Details */}
+              <div className="space-y-3 p-5">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    Requested Services
+                  </p>
+                  <ul className="mt-1.5 space-y-1 text-sm font-semibold text-slate-900">
+                    {req.service_request_items?.length ? (
+                      req.service_request_items.map((item) => (
+                        <li key={item.id}>
+                          • {item.service_name_snapshot} × {item.quantity}
+                        </li>
+                      ))
+                    ) : (
+                      <li>• New service request</li>
+                    )}
+                  </ul>
+                </div>
+
+                {req.special_instructions && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+                    <strong>Note:</strong> {req.special_instructions}
+                  </div>
+                )}
+
+                <p className="text-xs text-slate-500">
+                  Submitted: {formatDateTime(req.created_at)}
+                </p>
+
+                <div className="flex items-center gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => handleReview(req.id)}
+                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-slate-900 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                    Review Request
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDismissOne(req.id)}
+                    className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              </div>
             </div>
-          )}
-
-          <p className="text-xs text-slate-500">
-            Submitted: {formatDateTime(alarmRequest.created_at)}
-          </p>
-
-          <div className="flex items-center gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={handleReview}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-slate-900 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
-            >
-              <ExternalLink className="h-4 w-4" />
-              Review Request
-            </button>
-            <button
-              type="button"
-              onClick={handleClose}
-              className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Dismiss
-            </button>
-          </div>
-        </div>
+          );
+        })}
       </div>
     </div>
   );

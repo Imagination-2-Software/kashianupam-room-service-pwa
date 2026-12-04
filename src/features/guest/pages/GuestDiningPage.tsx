@@ -131,7 +131,7 @@ export function GuestDiningPage() {
             return (
               <div
                 key={item.id}
-                className="flex gap-3.5 rounded-2xl border border-[#E7DFD3] bg-white p-3.5 shadow-xs dark:border-stone-800 dark:bg-[#1B1917]"
+                className="tap-card flex gap-3.5 rounded-2xl border border-[#E8DFD1] bg-white p-3.5 shadow-xs dark:border-stone-800 dark:bg-[#1B1917]"
               >
                 {item.image_url ? (
                   <img

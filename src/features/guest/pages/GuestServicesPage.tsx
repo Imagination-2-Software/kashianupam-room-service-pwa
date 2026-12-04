@@ -1,8 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, Minus, Plus, Send, Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowLeft, CheckCircle2, Minus, Plus, Search, Send, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useGuestSession } from '@/features/guest/context/GuestSessionContext';
+import { matchesServiceQuery } from '@/shared/lib/serviceSearch';
 import type { ServiceCategory, ServiceItem } from '@/shared/types/domain';
 
 interface SelectedServiceState {
@@ -58,11 +59,15 @@ export function GuestServicesPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
+  const [search, setSearch] = useState('');
+  const [selectedCatFilter, setSelectedCatFilter] = useState<string>('all');
   const [selected, setSelected] = useState<Record<string, SelectedServiceState>>({});
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submittedCode, setSubmittedCode] = useState<string | null>(null);
+  const [bottomCardVisible, setBottomCardVisible] = useState(false);
+  const bottomCardRef = useRef<HTMLDivElement | null>(null);
 
   const { data: categories = [] } = useQuery({
     queryKey: ['guest-service-categories', session?.hotel.id],
@@ -83,14 +88,13 @@ export function GuestServicesPage() {
     : undefined;
 
   const { data: services = [], isLoading: srvLoading } = useQuery({
-    queryKey: ['guest-services', session?.hotel.id, activeCategory?.id],
-    enabled: Boolean(guestSupabase && session?.hotel.id && activeCategory?.id),
+    queryKey: ['guest-all-services', session?.hotel.id],
+    enabled: Boolean(guestSupabase && session?.hotel.id),
     queryFn: async () => {
       const { data, error: err } = await guestSupabase!
         .from('services')
         .select('*')
         .eq('hotel_id', session!.hotel.id)
-        .eq('category_id', activeCategory!.id)
         .eq('is_active', true)
         .eq('is_available', true)
         .order('sort_order');
@@ -98,6 +102,23 @@ export function GuestServicesPage() {
       return data as ServiceItem[];
     },
   });
+
+  const categoryMap = useMemo(
+    () => new Map(categories.map((c) => [c.id, c])),
+    [categories]
+  );
+
+  const filteredServices = useMemo(() => {
+    const targetCatId = activeCategory?.id ?? (selectedCatFilter !== 'all' ? selectedCatFilter : null);
+
+    return services.filter((svc) => {
+      if (targetCatId && svc.category_id !== targetCatId) return false;
+      if (search.trim()) {
+        return matchesServiceQuery(svc, search, categoryMap.get(svc.category_id)?.name);
+      }
+      return true;
+    });
+  }, [services, activeCategory?.id, selectedCatFilter, search, categoryMap]);
 
   const toggleService = (svc: ServiceItem) => {
     setSelected((prev) => {
@@ -117,8 +138,13 @@ export function GuestServicesPage() {
     setSelected((prev) => {
       const curr = prev[id];
       if (!curr) return prev;
-      const nextQty = Math.min(Math.max(curr.quantity + delta, 1), 25);
-      return { ...prev, [id]: { ...curr, quantity: nextQty } };
+      const nextQty = curr.quantity + delta;
+      if (nextQty <= 0) {
+        const copy = { ...prev };
+        delete copy[id];
+        return copy;
+      }
+      return { ...prev, [id]: { ...curr, quantity: Math.min(nextQty, 25) } };
     });
   };
 
@@ -135,6 +161,23 @@ export function GuestServicesPage() {
 
   const selectedList = Object.values(selected);
 
+  useEffect(() => {
+    const el = bottomCardRef.current;
+    if (!el || selectedList.length === 0) {
+      setBottomCardVisible(false);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setBottomCardVisible(entry.isIntersecting);
+      },
+      { threshold: 0.15 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [selectedList.length]);
+
   const handleSubmit = async () => {
     if (!session || selectedList.length === 0) return;
     setSubmitting(true);
@@ -149,7 +192,7 @@ export function GuestServicesPage() {
           apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string,
         },
         body: JSON.stringify({
-          categoryId: activeCategory?.id ?? null,
+          categoryId: activeCategory?.id ?? selectedList[0].service.category_id,
           specialInstructions: notes.trim() || null,
           items: selectedList.map((s) => ({
             serviceId: s.service.id,
@@ -174,17 +217,20 @@ export function GuestServicesPage() {
 
   if (submittedCode) {
     return (
-      <div className="rounded-3xl border border-emerald-200 bg-white p-7 text-center shadow-sm dark:border-emerald-800/50 dark:bg-[#1B1917]">
+      <div className="rounded-3xl border border-emerald-200 bg-white p-7 text-center shadow-sm dark:border-emerald-800/50 dark:bg-[#191714]">
         <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-600 dark:text-emerald-400" />
-        <h2 className="mt-4 font-serif text-xl font-bold text-stone-900 dark:text-stone-50">Request Submitted!</h2>
+        <h2 className="mt-4 font-serif text-xl font-bold text-stone-900 dark:text-stone-50">
+          Request Submitted!
+        </h2>
         <p className="mt-1 text-sm text-stone-600 dark:text-stone-300">
-          Your request <span className="font-mono font-bold text-stone-900 dark:text-stone-50">{submittedCode}</span>{' '}
+          Your request{' '}
+          <span className="font-mono font-bold text-stone-900 dark:text-stone-50">{submittedCode}</span>{' '}
           for Suite {session?.room.room_number} has been registered and sent to our team.
         </p>
         <div className="mt-6 flex flex-col gap-2.5">
           <button
             onClick={() => navigate('/g/requests')}
-            className="w-full rounded-2xl bg-stone-900 py-3 text-sm font-semibold text-white dark:bg-[#D4AF37] dark:text-stone-950"
+            className="gold-cta w-full rounded-2xl bg-stone-900 py-3 text-sm font-semibold text-white dark:bg-amber-400 dark:font-bold dark:text-stone-950"
           >
             Track in My Requests
           </button>
@@ -199,52 +245,77 @@ export function GuestServicesPage() {
     );
   }
 
-  // Category directory view when no categorySlug is selected
-  if (!categorySlug) {
-    return (
-      <div className="space-y-4">
-        <h1 className="font-serif text-xl font-bold text-stone-900 dark:text-stone-50">
-          All Service Categories
-        </h1>
-        <div className="space-y-2.5">
-          {categories.map((cat) => (
-            <Link
-              key={cat.id}
-              to={`/g/services/${cat.slug}`}
-              className="flex items-center gap-3.5 rounded-2xl border border-[#E7DFD3] bg-white p-4 shadow-xs dark:border-stone-800 dark:bg-[#1B1917]"
-            >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F3ECE1] text-[#9A6B2F] dark:bg-stone-800 dark:text-[#D4AF37]">
-                <Sparkles className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-stone-900 dark:text-stone-100">{cat.name}</p>
-                {cat.description && (
-                  <p className="text-xs text-stone-500 dark:text-stone-400">{cat.description}</p>
-                )}
-              </div>
-            </Link>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex items-center gap-3">
         <Link
-          to="/g/home"
-          className="rounded-xl border border-[#E7DFD3] bg-white p-2 text-stone-700 dark:border-stone-800 dark:bg-[#1B1917] dark:text-stone-200"
+          to={categorySlug ? '/g/services' : '/g/home'}
+          className="rounded-xl border border-[#E8DFD1] bg-white p-2 text-stone-700 dark:border-amber-500/20 dark:bg-[#191714] dark:text-stone-200"
         >
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div>
           <h1 className="font-serif text-lg font-bold text-stone-900 dark:text-stone-50">
-            {activeCategory?.name ?? 'Services'}
+            {activeCategory?.name ?? 'All Room Services'}
           </h1>
-          <p className="text-xs text-stone-500 dark:text-stone-400">Select one or more services below</p>
+          <p className="text-xs text-stone-500 dark:text-stone-400">
+            Search, filter, or tap services to request
+          </p>
         </div>
       </div>
+
+      {/* Search Bar */}
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#9A6B2F] dark:text-amber-400" />
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search water, towels, pillow, iron, AC..."
+          className="w-full rounded-2xl border border-[#E8DFD1] bg-white py-2.5 pl-10 pr-9 text-sm text-stone-900 placeholder-stone-400 focus:border-[#9A6B2F] focus:outline-none dark:border-amber-500/25 dark:bg-[#191714] dark:text-stone-100 dark:placeholder-stone-500 dark:focus:border-amber-400"
+        />
+        {search && (
+          <button
+            type="button"
+            onClick={() => setSearch('')}
+            aria-label="Clear search"
+            className="absolute right-3 top-2.5 rounded-full p-0.5 text-stone-400"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+
+      {/* Category Filter Pills (shown when browsing all services) */}
+      {!categorySlug && (
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          <button
+            type="button"
+            onClick={() => setSelectedCatFilter('all')}
+            className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+              selectedCatFilter === 'all'
+                ? 'bg-stone-900 text-[#FAF7F2] dark:bg-amber-400 dark:text-stone-950'
+                : 'border border-[#E8DFD1] bg-white text-stone-700 dark:border-amber-500/20 dark:bg-[#191714] dark:text-stone-300'
+            }`}
+          >
+            All ({services.length})
+          </button>
+          {categories.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => setSelectedCatFilter(cat.id)}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                selectedCatFilter === cat.id
+                  ? 'bg-stone-900 text-[#FAF7F2] dark:bg-amber-400 dark:text-stone-950'
+                  : 'border border-[#E8DFD1] bg-white text-stone-700 dark:border-amber-500/20 dark:bg-[#191714] dark:text-stone-300'
+              }`}
+            >
+              {cat.name}
+            </button>
+          ))}
+        </div>
+      )}
 
       {error && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
@@ -253,21 +324,27 @@ export function GuestServicesPage() {
       )}
 
       {srvLoading ? (
-        <p className="text-sm text-slate-500">Loading available services...</p>
+        <p className="text-sm text-stone-500 dark:text-stone-400">Loading available services...</p>
+      ) : filteredServices.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-[#E8DFD1] bg-white p-8 text-center text-xs text-stone-500 dark:border-stone-800 dark:bg-[#191714] dark:text-stone-400">
+          No matching services found. Try clearing your search or switching category filters.
+        </div>
       ) : (
-        <div className="space-y-3">
-          {services.map((svc) => {
+        <div className="space-y-2.5">
+          {filteredServices.map((svc) => {
             const state = selected[svc.id];
             const isSelected = Boolean(state);
-            const dynamicFields = getDynamicFieldsForService(svc, categorySlug);
+            const catSlug = categoryMap.get(svc.category_id)?.slug ?? categorySlug;
+            const catName = categoryMap.get(svc.category_id)?.name;
+            const dynamicFields = getDynamicFieldsForService(svc, catSlug);
 
             return (
               <div
                 key={svc.id}
-                className={`rounded-2xl border p-4 transition ${
+                className={`tap-card rounded-2xl border p-4 ${
                   isSelected
-                    ? 'border-[#9A6B2F] bg-[#F3ECE1]/60 shadow-xs dark:border-[#D4AF37] dark:bg-stone-800/80'
-                    : 'border-[#E7DFD3] bg-white dark:border-stone-800 dark:bg-[#1B1917]'
+                    ? 'border-[#9A6B2F] bg-[#F5EFE6] shadow-xs dark:border-amber-400 dark:bg-stone-800/90'
+                    : 'border-[#E8DFD1] bg-white dark:border-amber-500/20 dark:bg-[#191714]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-3">
@@ -276,14 +353,23 @@ export function GuestServicesPage() {
                     onClick={() => toggleService(svc)}
                     className="flex-1 text-left"
                   >
-                    <p className="text-sm font-semibold text-stone-900 dark:text-stone-100">{svc.name}</p>
+                    <p className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                      {svc.name}
+                    </p>
+                    {!categorySlug && catName && (
+                      <p className="text-[11px] font-medium text-[#9A6B2F] dark:text-amber-400">
+                        {catName}
+                      </p>
+                    )}
                     {svc.description && (
-                      <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">{svc.description}</p>
+                      <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
+                        {svc.description}
+                      </p>
                     )}
                   </button>
 
                   {isSelected && svc.allows_quantity ? (
-                    <div className="flex items-center gap-2 rounded-xl border border-[#9A6B2F]/40 bg-white px-2 py-1 dark:border-[#D4AF37]/40 dark:bg-stone-900">
+                    <div className="flex items-center gap-2 rounded-xl border border-[#9A6B2F]/40 bg-white px-2 py-1 dark:border-amber-400/40 dark:bg-stone-900">
                       <button
                         type="button"
                         onClick={() => updateQty(svc.id, -1)}
@@ -308,8 +394,8 @@ export function GuestServicesPage() {
                       onClick={() => toggleService(svc)}
                       className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${
                         isSelected
-                          ? 'bg-stone-900 text-[#FAF7F2] dark:bg-[#D4AF37] dark:text-stone-950'
-                          : 'border border-[#E2D9CC] bg-[#FAF7F2] text-stone-700 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200'
+                          ? 'bg-stone-900 text-[#FAF7F2] dark:bg-amber-400 dark:text-stone-950'
+                          : 'border border-[#E2D9CC] bg-[#FAF7F2] text-stone-700 dark:border-stone-700 dark:bg-stone-800 dark:text-amber-300'
                       }`}
                     >
                       {isSelected ? 'Selected' : 'Select'}
@@ -357,7 +443,10 @@ export function GuestServicesPage() {
       )}
 
       {selectedList.length > 0 && (
-        <div className="space-y-3 rounded-2xl border border-[#E7DFD3] bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-[#1B1917]">
+        <div
+          ref={bottomCardRef}
+          className="space-y-3 rounded-2xl border border-[#E8DFD1] bg-white p-4 shadow-sm dark:border-amber-500/25 dark:bg-[#191714]"
+        >
           <div>
             <label className="mb-1 block text-xs font-semibold text-stone-700 dark:text-stone-300">
               Special Instructions (Optional)
@@ -373,12 +462,35 @@ export function GuestServicesPage() {
           <button
             onClick={() => void handleSubmit()}
             disabled={submitting}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-stone-900 py-3.5 text-sm font-bold text-[#FAF7F2] transition hover:bg-stone-800 disabled:opacity-60 dark:bg-[#D4AF37] dark:text-stone-950"
+            className="gold-cta flex w-full items-center justify-center gap-2 rounded-2xl bg-stone-900 py-3.5 text-sm font-bold text-[#FAF7F2] transition hover:bg-stone-800 disabled:opacity-60 dark:bg-amber-400 dark:text-stone-950"
           >
             <Send className="h-4 w-4" />
             {submitting
               ? 'Submitting Request...'
               : `Submit ${selectedList.length} Service Request${selectedList.length > 1 ? 's' : ''}`}
+          </button>
+        </div>
+      )}
+
+      {/* Floating Submit Bar (visible above bottom nav until user scrolls to bottom card) */}
+      {selectedList.length > 0 && !bottomCardVisible && (
+        <div className="fixed bottom-20 left-1/2 z-30 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-[#E2D9CC] bg-stone-900 px-4 py-3 text-[#FAF7F2] shadow-[0_12px_32px_rgba(28,25,23,0.28)] dark:border-amber-400/40 dark:bg-[#191714] dark:shadow-[0_12px_32px_rgba(0,0,0,0.6)]">
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-amber-300">
+              {selectedList.length} Service{selectedList.length > 1 ? 's' : ''} Selected
+            </p>
+            <p className="truncate text-[11px] text-stone-300">
+              {selectedList.map((s) => `${s.service.name} × ${s.quantity}`).join(', ')}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleSubmit()}
+            disabled={submitting}
+            className="gold-cta inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-bold text-stone-950 transition hover:bg-amber-300 disabled:opacity-60"
+          >
+            <Send className="h-3.5 w-3.5" />
+            {submitting ? 'Sending...' : 'Submit'}
           </button>
         </div>
       )}

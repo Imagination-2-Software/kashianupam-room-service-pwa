@@ -1,19 +1,37 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  CheckCircle2,
   ChevronRight,
   Info,
+  Minus,
   PhoneCall,
+  Plus,
+  Search,
+  Send,
   Sparkles,
+  X,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { HotelWifiCard } from '@/features/guest/components/HotelWifiCard';
 import { useGuestSession } from '@/features/guest/context/GuestSessionContext';
-import type { ServiceCategory } from '@/shared/types/domain';
+import { matchesServiceQuery } from '@/shared/lib/serviceSearch';
+import type { ServiceCategory, ServiceItem } from '@/shared/types/domain';
+
+const QUICK_SERVICE_KEYWORDS = ['water', 'towel', 'cleaning', 'pillow', 'tea', 'coffee'];
 
 export function GuestHomePage() {
   const { session, guestSupabase } = useGuestSession();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
-  const { data: categories = [], isLoading } = useQuery({
+  const [search, setSearch] = useState('');
+  const [quickCart, setQuickCart] = useState<Record<string, { service: ServiceItem; quantity: number }>>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [submittedCode, setSubmittedCode] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const { data: categories = [], isLoading: catsLoading } = useQuery({
     queryKey: ['guest-service-categories', session?.hotel.id],
     enabled: Boolean(guestSupabase && session?.hotel.id),
     queryFn: async () => {
@@ -28,67 +46,360 @@ export function GuestHomePage() {
     },
   });
 
+  const { data: allServices = [] } = useQuery({
+    queryKey: ['guest-all-services', session?.hotel.id],
+    enabled: Boolean(guestSupabase && session?.hotel.id),
+    queryFn: async () => {
+      const { data, error } = await guestSupabase!
+        .from('services')
+        .select('*')
+        .eq('hotel_id', session!.hotel.id)
+        .eq('is_active', true)
+        .eq('is_available', true)
+        .order('sort_order', { ascending: true });
+      if (error) throw error;
+      return data as ServiceItem[];
+    },
+  });
+
+  const categoryMap = useMemo(
+    () => new Map(categories.map((c) => [c.id, c])),
+    [categories]
+  );
+
+  const popularServices = useMemo(() => {
+    const picked: ServiceItem[] = [];
+    for (const kw of QUICK_SERVICE_KEYWORDS) {
+      const match = allServices.find(
+        (s) => s.name.toLowerCase().includes(kw) && !picked.some((p) => p.id === s.id)
+      );
+      if (match) picked.push(match);
+      if (picked.length >= 6) break;
+    }
+    return picked.length > 0 ? picked : allServices.slice(0, 6);
+  }, [allServices]);
+
+  const searchResults = useMemo(() => {
+    if (!search.trim()) return [];
+    return allServices
+      .filter((s) => matchesServiceQuery(s, search, categoryMap.get(s.category_id)?.name))
+      .slice(0, 12);
+  }, [search, allServices, categoryMap]);
+
+  const toggleQuickService = (svc: ServiceItem) => {
+    setSubmittedCode(null);
+    setQuickCart((prev) => {
+      if (prev[svc.id]) {
+        const copy = { ...prev };
+        delete copy[svc.id];
+        return copy;
+      }
+      return { ...prev, [svc.id]: { service: svc, quantity: 1 } };
+    });
+  };
+
+  const updateQuickQty = (id: string, delta: number) => {
+    setQuickCart((prev) => {
+      const curr = prev[id];
+      if (!curr) return prev;
+      const next = curr.quantity + delta;
+      if (next <= 0) {
+        const copy = { ...prev };
+        delete copy[id];
+        return copy;
+      }
+      return { ...prev, [id]: { ...curr, quantity: Math.min(next, 25) } };
+    });
+  };
+
+  const quickItems = Object.values(quickCart);
+
+  const handleQuickSubmit = async () => {
+    if (!session || quickItems.length === 0) return;
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/guest-requests`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.jwt}`,
+          apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string,
+        },
+        body: JSON.stringify({
+          categoryId: quickItems[0].service.category_id,
+          items: quickItems.map((q) => ({
+            serviceId: q.service.id,
+            quantity: q.quantity,
+          })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to submit request');
+
+      setSubmittedCode(data.request.request_code);
+      setQuickCart({});
+      setSearch('');
+      await queryClient.invalidateQueries({ queryKey: ['guest-my-requests'] });
+    } catch (err) {
+      setSubmitError((err as Error).message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   if (!session) return null;
 
   return (
-    <div className="space-y-6">
-      {/* Hero / Welcome Banner */}
-      <div className="overflow-hidden rounded-3xl border border-[#E7DFD3] bg-white text-stone-900 shadow-xs dark:border-stone-800 dark:bg-[#1B1917] dark:text-stone-100">
-        {session.hotel.banner_url ? (
-          <img
-            src={session.hotel.banner_url}
-            alt={session.hotel.name}
-            className="h-36 w-full object-cover"
-          />
-        ) : (
-          <div className="h-1.5 w-full bg-gradient-to-r from-[#C5A059] via-[#9A6B2F] to-[#C5A059]" />
+    <div className="space-y-5">
+      {/* Global Instant Service Search */}
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-4 top-3.5 h-4 w-4 text-[#9A6B2F] dark:text-amber-400" />
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search water, towels, cleaning, iron, AC..."
+          className="w-full rounded-2xl border border-[#E8DFD1] bg-white py-3 pl-11 pr-10 text-sm text-stone-900 placeholder-stone-400 shadow-xs transition focus:border-[#9A6B2F] focus:outline-none dark:border-amber-500/25 dark:bg-[#191714] dark:text-stone-100 dark:placeholder-stone-500 dark:focus:border-amber-400"
+        />
+        {search && (
+          <button
+            type="button"
+            onClick={() => setSearch('')}
+            aria-label="Clear search"
+            className="absolute right-3 top-3 rounded-full p-1 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200"
+          >
+            <X className="h-4 w-4" />
+          </button>
         )}
-        <div className="p-5">
-          <h1 className="font-serif text-2xl font-semibold text-stone-900 dark:text-stone-50">
-            Welcome to {session.hotel.name}
-          </h1>
-          <p className="mt-1.5 text-xs leading-relaxed text-stone-500 dark:text-stone-400">
-            {session.settings.welcome_message}
-          </p>
-        </div>
       </div>
+
+      {/* Instant Search Results */}
+      {search.trim() && (
+        <div className="space-y-2">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+            Matching Services ({searchResults.length})
+          </p>
+          {searchResults.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-[#E8DFD1] bg-white p-5 text-center text-xs text-stone-500 dark:border-stone-800 dark:bg-[#191714] dark:text-stone-400">
+              No services found for &ldquo;{search}&rdquo;. Try browsing categories below.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {searchResults.map((svc) => {
+                const picked = quickCart[svc.id];
+                const catName = categoryMap.get(svc.category_id)?.name;
+                return (
+                  <div
+                    key={svc.id}
+                    className={`tap-card flex items-center justify-between gap-3 rounded-2xl border p-3.5 ${
+                      picked
+                        ? 'border-[#9A6B2F] bg-[#F5EFE6] dark:border-amber-400 dark:bg-stone-800/90'
+                        : 'border-[#E8DFD1] bg-white dark:border-amber-500/20 dark:bg-[#191714]'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                        {svc.name}
+                      </p>
+                      {catName && (
+                        <p className="text-[11px] text-stone-500 dark:text-stone-400">{catName}</p>
+                      )}
+                    </div>
+
+                    {picked && svc.allows_quantity ? (
+                      <div className="flex items-center gap-2 rounded-xl border border-[#9A6B2F]/40 bg-white px-2 py-1 dark:border-amber-400/40 dark:bg-stone-900">
+                        <button type="button" onClick={() => updateQuickQty(svc.id, -1)} className="p-0.5">
+                          <Minus className="h-3.5 w-3.5" />
+                        </button>
+                        <span className="min-w-4 text-center text-xs font-bold">{picked.quantity}</span>
+                        <button type="button" onClick={() => updateQuickQty(svc.id, 1)} className="p-0.5">
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => toggleQuickService(svc)}
+                        className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold ${
+                          picked
+                            ? 'bg-stone-900 text-white dark:bg-amber-400 dark:text-stone-950'
+                            : 'border border-[#E2D9CC] bg-[#FAF7F2] text-stone-800 dark:border-stone-700 dark:bg-stone-800 dark:text-amber-300'
+                        }`}
+                      >
+                        {picked ? 'Selected' : '+ Request'}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Confirmation Toast Card after Quick Request */}
+      {submittedCode && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-200">
+          <div className="flex items-center gap-2.5">
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <div className="text-xs">
+              <p className="font-bold">Request {submittedCode} Submitted!</p>
+              <p>Our team has been notified for Suite {session.room.room_number}.</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/g/requests')}
+            className="shrink-0 rounded-xl bg-emerald-700 px-3 py-1.5 text-[11px] font-semibold text-white"
+          >
+            Track
+          </button>
+        </div>
+      )}
+
+      {submitError && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
+          {submitError}
+        </div>
+      )}
+
+      {/* Quick Request Chips (1-Tap Popular Essentials) */}
+      {!search.trim() && popularServices.length > 0 && (
+        <div>
+          <div className="mb-2.5 flex items-center justify-between">
+            <h2 className="text-xs font-bold uppercase tracking-[0.15em] text-stone-600 dark:text-stone-400">
+              Quick Essentials
+            </h2>
+            <Link to="/g/services" className="text-xs font-semibold text-[#9A6B2F] dark:text-amber-400">
+              Browse all
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5">
+            {popularServices.map((svc) => {
+              const picked = quickCart[svc.id];
+              return (
+                <button
+                  key={svc.id}
+                  type="button"
+                  onClick={() => toggleQuickService(svc)}
+                  className={`tap-card flex items-center justify-between gap-2 rounded-2xl border p-3 text-left ${
+                    picked
+                      ? 'border-[#9A6B2F] bg-[#F5EFE6] dark:border-amber-400 dark:bg-stone-800/90'
+                      : 'border-[#E8DFD1] bg-white dark:border-amber-500/20 dark:bg-[#191714]'
+                  }`}
+                >
+                  <span className="line-clamp-2 text-xs font-semibold text-stone-900 dark:text-stone-100">
+                    {svc.name}
+                  </span>
+                  <span
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                      picked
+                        ? 'bg-stone-900 text-white dark:bg-amber-400 dark:text-stone-950'
+                        : 'bg-[#F3ECE1] text-[#9A6B2F] dark:bg-amber-400/15 dark:text-amber-300'
+                    }`}
+                  >
+                    {picked ? picked.quantity : '+'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Quick Submit Bar when items selected on Home */}
+      {quickItems.length > 0 && (
+        <div className="rounded-2xl border border-[#9A6B2F]/40 bg-[#F5EFE6] p-3.5 shadow-sm dark:border-amber-400/40 dark:bg-[#191714]">
+          <div className="mb-2.5 flex flex-wrap gap-1.5">
+            {quickItems.map(({ service, quantity }) => (
+              <span
+                key={service.id}
+                className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-800 dark:bg-stone-800 dark:text-amber-300"
+              >
+                {service.name} × {quantity}
+                {service.allows_quantity ? (
+                  <span className="inline-flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => updateQuickQty(service.id, -1)}
+                      aria-label={`Decrease ${service.name}`}
+                      className="rounded-full bg-[#F3ECE1] px-1.5 text-[10px] dark:bg-stone-700"
+                    >
+                      −
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateQuickQty(service.id, 1)}
+                      aria-label={`Increase ${service.name}`}
+                      className="rounded-full bg-[#F3ECE1] px-1.5 text-[10px] dark:bg-stone-700"
+                    >
+                      +
+                    </button>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => toggleQuickService(service)}
+                    aria-label={`Remove ${service.name}`}
+                    className="rounded-full bg-[#F3ECE1] px-1.5 text-[10px] dark:bg-stone-700"
+                  >
+                    ×
+                  </button>
+                )}
+              </span>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleQuickSubmit()}
+            disabled={submitting}
+            className="gold-cta flex w-full items-center justify-center gap-2 rounded-xl bg-stone-900 py-2.5 text-xs font-bold text-[#FAF7F2] dark:bg-amber-400 dark:text-stone-950"
+          >
+            <Send className="h-3.5 w-3.5" />
+            {submitting ? 'Submitting...' : `Submit ${quickItems.length} Request(s) Now`}
+          </button>
+        </div>
+      )}
 
       {/* 1-Tap Hotel Wi-Fi Connect */}
       <HotelWifiCard />
 
-      {/* Dynamic Service Categories */}
+      {/* Dynamic Service Categories (Clean 2-Column Grid) */}
       <div>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-xs font-bold uppercase tracking-[0.15em] text-stone-600 dark:text-stone-400">
-            Room &amp; Concierge Services
+            Browse by Category
           </h2>
-          <Link to="/g/services" className="text-xs font-semibold text-[#9A6B2F] dark:text-[#D4AF37]">
-            View all
+          <Link to="/g/services" className="text-xs font-semibold text-[#9A6B2F] dark:text-amber-400">
+            All services
           </Link>
         </div>
 
-        {isLoading ? (
+        {catsLoading ? (
           <p className="text-sm text-stone-500 dark:text-stone-400">Loading services...</p>
         ) : (
-          <div className="grid grid-cols-1 gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5">
             {categories.map((cat) => (
               <Link
                 key={cat.id}
                 to={`/g/services/${cat.slug}`}
-                className="flex items-center justify-between rounded-2xl border border-[#E7DFD3] bg-white p-4 shadow-xs transition hover:border-[#9A6B2F]/50 active:scale-[0.99] dark:border-stone-800 dark:bg-[#1B1917]"
+                className="tap-card flex flex-col justify-between rounded-2xl border border-[#E8DFD1] bg-white p-3.5 shadow-xs dark:border-amber-500/20 dark:bg-[#191714]"
               >
-                <div className="flex items-center gap-3.5">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F3ECE1] text-[#9A6B2F] dark:bg-stone-800 dark:text-[#D4AF37]">
-                    <Sparkles className="h-5 w-5" />
+                <div className="flex items-center justify-between">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F3ECE1] text-[#9A6B2F] dark:bg-amber-400/15 dark:text-amber-400">
+                    <Sparkles className="h-4 w-4" />
                   </div>
-                  <div>
-                    <p className="text-sm font-semibold text-stone-900 dark:text-stone-100">{cat.name}</p>
-                    {cat.description && (
-                      <p className="line-clamp-1 text-xs text-stone-500 dark:text-stone-400">{cat.description}</p>
-                    )}
-                  </div>
+                  <ChevronRight className="h-4 w-4 text-stone-400" />
                 </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-stone-400" />
+                <div className="mt-3">
+                  <p className="text-xs font-bold text-stone-900 dark:text-stone-100">{cat.name}</p>
+                  {cat.description && (
+                    <p className="mt-0.5 line-clamp-2 text-[11px] text-stone-500 dark:text-stone-400">
+                      {cat.description}
+                    </p>
+                  )}
+                </div>
               </Link>
             ))}
           </div>
@@ -99,7 +410,7 @@ export function GuestHomePage() {
       <div className="grid grid-cols-2 gap-3">
         <Link
           to="/g/info"
-          className="flex items-center gap-3 rounded-2xl border border-[#E7DFD3] bg-white p-3.5 shadow-xs dark:border-stone-800 dark:bg-[#1B1917]"
+          className="tap-card flex items-center gap-3 rounded-2xl border border-[#E8DFD1] bg-white p-3.5 shadow-xs dark:border-amber-500/20 dark:bg-[#191714]"
         >
           <Info className="h-5 w-5 shrink-0 text-stone-600 dark:text-stone-300" />
           <div>
@@ -110,9 +421,9 @@ export function GuestHomePage() {
 
         <Link
           to="/g/contact"
-          className="flex items-center gap-3 rounded-2xl border border-[#E7DFD3] bg-white p-3.5 shadow-xs dark:border-stone-800 dark:bg-[#1B1917]"
+          className="tap-card flex items-center gap-3 rounded-2xl border border-[#E8DFD1] bg-white p-3.5 shadow-xs dark:border-amber-500/20 dark:bg-[#191714]"
         >
-          <PhoneCall className="h-5 w-5 shrink-0 text-[#9A6B2F] dark:text-[#D4AF37]" />
+          <PhoneCall className="h-5 w-5 shrink-0 text-[#9A6B2F] dark:text-amber-400" />
           <div>
             <p className="text-xs font-bold text-stone-900 dark:text-stone-100">Contact Reception</p>
             <p className="text-[11px] text-stone-500 dark:text-stone-400">Quick front desk</p>

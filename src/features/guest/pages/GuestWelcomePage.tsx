@@ -4,7 +4,6 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { PwaInstallBanner } from '@/features/guest/components/PwaInstallBanner';
 import { ThemeToggleButton } from '@/features/guest/components/ThemeToggleButton';
 import { useGuestSession } from '@/features/guest/context/GuestSessionContext';
-import { LoadingScreen } from '@/shared/components/LoadingScreen';
 import type { Hotel } from '@/shared/types/domain';
 
 export function GuestWelcomePage() {
@@ -110,18 +109,38 @@ export function GuestWelcomePage() {
   };
 
   if (loading) {
-    return <LoadingScreen message="Preparing your hotel concierge..." />;
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF7F2] px-6 text-center text-stone-900 dark:bg-[#0E0D0B] dark:text-stone-100">
+        <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-3xl border border-[#E7DFD3] bg-white p-2 shadow-sm dark:border-amber-500/25 dark:bg-[#191714]">
+          <img
+            src="/logo.png"
+            alt="Hotel Kashi Anupam"
+            className="h-full w-full rounded-2xl object-contain"
+          />
+        </div>
+        <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#9A6B2F] dark:text-amber-400">
+          At Your Service
+        </p>
+        <h1 className="mt-1.5 font-serif text-2xl font-semibold text-stone-900 dark:text-stone-50">
+          Welcome to Hotel Kashi Anupam
+        </h1>
+        <p className="mt-2 max-w-xs text-xs text-stone-500 dark:text-stone-400">
+          Scan, relax, and let us take care of everything for your stay.
+        </p>
+        <div className="mt-6 h-6 w-6 animate-spin rounded-full border-2 border-[#E2D9CC] border-t-[#9A6B2F] dark:border-stone-800 dark:border-t-amber-400" />
+      </div>
+    );
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-[#FAF7F2] text-stone-900 transition-colors dark:bg-[#121110] dark:text-stone-100">
+    <div className="relative flex min-h-screen flex-col bg-[#FAF7F2] text-stone-900 transition-colors dark:bg-[#0E0D0B] dark:text-stone-100">
       <PwaInstallBanner />
       <div className="relative flex flex-1 flex-col items-center justify-center px-5 py-8">
         <div className="fixed right-4 top-14 z-20">
           <ThemeToggleButton />
         </div>
 
-      <div className="w-full max-w-md overflow-hidden rounded-3xl border border-[#E7DFD3] bg-white shadow-[0_20px_50px_rgba(28,25,23,0.08)] dark:border-stone-800 dark:bg-[#1B1917] dark:shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
+      <div className="w-full max-w-md overflow-hidden rounded-3xl border border-[#E7DFD3] bg-white shadow-[0_20px_50px_rgba(28,25,23,0.08)] dark:border-amber-500/25 dark:bg-[#191714] dark:shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
         {hotelInfo?.hotel.banner_url ? (
           <img
             src={hotelInfo.hotel.banner_url}
@@ -180,7 +199,7 @@ export function GuestWelcomePage() {
             <button
               type="submit"
               disabled={submitting || !roomNumber.trim()}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-stone-900 py-3.5 text-sm font-semibold tracking-wide text-[#FAF7F2] shadow-sm transition hover:bg-stone-800 disabled:opacity-60 dark:bg-[#D4AF37] dark:text-stone-950 dark:hover:bg-[#e0be53]"
+              className="gold-cta flex w-full items-center justify-center gap-2 rounded-2xl bg-stone-900 py-3.5 text-sm font-semibold tracking-wide text-[#FAF7F2] shadow-sm transition hover:bg-stone-800 disabled:opacity-60 dark:bg-amber-400 dark:font-bold dark:text-stone-950 dark:hover:bg-amber-300"
             >
               {submitting ? 'Preparing Your Concierge...' : 'Enter Room Concierge'}
               <ArrowRight className="h-4 w-4 text-[#D4AF37] dark:text-stone-950" />

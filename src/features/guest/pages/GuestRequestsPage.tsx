@@ -241,7 +241,7 @@ export function GuestRequestsPage() {
             {requests.map((req) => (
               <div
                 key={req.id}
-                className="rounded-2xl border border-[#E7DFD3] bg-white p-4 shadow-xs dark:border-stone-800 dark:bg-[#1B1917]"
+                className="tap-card rounded-2xl border border-[#E8DFD1] bg-white p-4 shadow-xs dark:border-stone-800 dark:bg-[#1B1917]"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -289,7 +289,7 @@ export function GuestRequestsPage() {
           {orders.map((ord) => (
             <div
               key={ord.id}
-              className="rounded-2xl border border-[#E7DFD3] bg-white p-4 shadow-xs dark:border-stone-800 dark:bg-[#1B1917]"
+              className="tap-card rounded-2xl border border-[#E8DFD3] bg-white p-4 shadow-xs dark:border-stone-800 dark:bg-[#1B1917]"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>

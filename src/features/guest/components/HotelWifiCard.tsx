@@ -113,10 +113,10 @@ export function HotelWifiCard() {
             void handleWifiConnect();
           }
         }}
-        className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#E7DFD3] bg-white p-4 text-left shadow-xs transition hover:border-[#9A6B2F]/60 active:scale-[0.99] dark:border-stone-800 dark:bg-[#1B1917] dark:hover:border-[#D4AF37]/60"
+        className="tap-card flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#E8DFD1] bg-white p-4 text-left shadow-xs dark:border-amber-500/20 dark:bg-[#191714]"
       >
         <div className="flex min-w-0 items-center gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F3ECE1] text-[#9A6B2F] dark:bg-stone-800 dark:text-[#D4AF37]">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F3ECE1] text-[#9A6B2F] dark:bg-amber-400/15 dark:text-amber-400">
             <Wifi className="h-5 w-5" />
           </div>
           <div className="min-w-0">
@@ -124,7 +124,7 @@ export function HotelWifiCard() {
               <span className="text-xs font-bold uppercase tracking-[0.14em] text-stone-900 dark:text-stone-100">
                 HOTEL WI-FI
               </span>
-              <span className="rounded-full bg-[#F3ECE1] px-2 py-0.5 text-[10px] font-semibold text-[#9A6B2F] dark:bg-stone-800 dark:text-[#D4AF37]">
+              <span className="rounded-full bg-[#F3ECE1] px-2 py-0.5 text-[10px] font-semibold text-[#9A6B2F] dark:bg-amber-400/15 dark:text-amber-300">
                 1-Tap Connect
               </span>
             </div>

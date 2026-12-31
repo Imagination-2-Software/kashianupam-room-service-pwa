@@ -15,6 +15,7 @@ const ORDER_FILTERS = [
   { value: 'out_for_delivery', label: 'Out for Delivery' },
   { value: 'delivered', label: 'Delivered' },
   { value: 'rejected', label: 'Rejected' },
+  { value: 'cancelled', label: 'Cancelled' },
 ];
 
 export function AdminOrdersPage() {
@@ -99,13 +100,37 @@ export function AdminOrdersPage() {
     },
   });
 
+  const totalOrderValue = orders.reduce((s, o) => s + Number(o.subtotal || 0), 0);
+  const deliveredOrderValue = orders
+    .filter((o) => o.status === 'delivered')
+    .reduce((s, o) => s + Number(o.subtotal || 0), 0);
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">In-Room Dining Orders</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Dedicated kitchen &amp; delivery workflow (offline hotel folio settlement).
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="font-serif text-2xl font-bold text-[#211A18] dark:text-[#F7F4EE]">
+            In-Room Dining Orders
+          </h1>
+          <p className="mt-1 text-sm text-[#665E59] dark:text-[#B9BBC5]">
+            Dedicated kitchen &amp; delivery workflow (offline hotel folio settlement — payment is not collected online).
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2 text-xs">
+          <div className="rounded-xl border border-[#E8E2DA] bg-white px-3 py-2 dark:border-[#34353D] dark:bg-[#1A1B20]">
+            <span className="text-[#665E59] dark:text-[#B9BBC5]">Order Value: </span>
+            <strong className="text-[#211A18] dark:text-[#F7F4EE]">
+              {formatCurrency(totalOrderValue, currency)}
+            </strong>
+          </div>
+          <div className="rounded-xl border border-[#E8E2DA] bg-white px-3 py-2 dark:border-[#34353D] dark:bg-[#1A1B20]">
+            <span className="text-[#665E59] dark:text-[#B9BBC5]">Delivered Value: </span>
+            <strong className="text-emerald-700 dark:text-[#65D6A3]">
+              {formatCurrency(deliveredOrderValue, currency)}
+            </strong>
+          </div>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-1.5">
@@ -115,8 +140,8 @@ export function AdminOrdersPage() {
             onClick={() => setStatusFilter(f.value)}
             className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
               statusFilter === f.value
-                ? 'bg-slate-900 text-white'
-                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                ? 'bg-[#641B30] text-white dark:bg-[#E2BD78] dark:text-[#101114]'
+                : 'border border-[#E8E2DA] bg-white text-[#665E59] hover:bg-[#F8F7F4] dark:border-[#34353D] dark:bg-[#1A1B20] dark:text-[#B9BBC5]'
             }`}
           >
             {f.label}

@@ -68,10 +68,82 @@ export interface Room {
   room_number: string;
   floor: string | null;
   room_type: string;
+  room_type_id?: string | null;
   status: RoomStatus;
   active_token_version: number;
   current_stay_id: string;
   is_active: boolean;
+  created_at: string;
+}
+
+export interface RoomType {
+  id: string;
+  hotel_id: string;
+  name: string;
+  short_description: string | null;
+  detailed_description: string | null;
+  cover_image_url: string | null;
+  gallery_urls: string[];
+  max_adults: number | null;
+  max_children: number | null;
+  max_occupancy: number | null;
+  bed_type: string | null;
+  room_area: number | null;
+  area_unit: string;
+  is_ac: boolean;
+  amenities: string[];
+  base_price: number | null;
+  is_active: boolean;
+  is_guest_visible: boolean;
+  display_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface HotelVenue {
+  id: string;
+  hotel_id: string;
+  name: string;
+  category: string | null;
+  cover_image_url: string | null;
+  gallery_urls: string[];
+  description: string | null;
+  location_floor: string | null;
+  seating_capacity: number | null;
+  max_guest_capacity: number | null;
+  standing_capacity: number | null;
+  total_area: number | null;
+  covered_area: number | null;
+  open_area: number | null;
+  area_unit: string;
+  setting_type: 'indoor' | 'outdoor' | 'semi_covered' | null;
+  is_ac: boolean | null;
+  opening_time: string | null;
+  closing_time: string | null;
+  facilities: string[];
+  optional_pricing: number | null;
+  additional_notes: string | null;
+  banquet_layouts: {
+    theatre?: number | null;
+    round_table?: number | null;
+    classroom?: number | null;
+    standing?: number | null;
+    conference?: number | null;
+  };
+  is_active: boolean;
+  is_guest_visible: boolean;
+  display_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface NotificationReceipt {
+  id: string;
+  hotel_id: string;
+  notification_id: string;
+  user_id: string;
+  read_at: string | null;
+  dismissed_at: string | null;
   created_at: string;
 }
 
@@ -132,6 +204,8 @@ export interface ServiceRequest {
   internal_notes: string | null;
   rejection_reason: string | null;
   assigned_to: string | null;
+  acknowledged_at?: string | null;
+  completed_at?: string | null;
   created_at: string;
   updated_at: string;
   rooms?: Pick<Room, 'room_number' | 'floor' | 'room_type'>;
@@ -187,6 +261,8 @@ export interface FoodOrder {
   internal_notes: string | null;
   rejection_reason: string | null;
   assigned_to: string | null;
+  acknowledged_at?: string | null;
+  completed_at?: string | null;
   created_at: string;
   updated_at: string;
   rooms?: Pick<Room, 'room_number' | 'floor' | 'room_type'>;

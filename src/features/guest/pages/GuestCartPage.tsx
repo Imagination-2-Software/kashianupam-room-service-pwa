@@ -115,7 +115,7 @@ export function GuestCartPage() {
         <div className="mt-6 flex flex-col gap-2.5">
           <button
             onClick={() => navigate('/g/requests')}
-            className="w-full rounded-2xl bg-stone-900 py-3 text-sm font-semibold text-white dark:bg-blue-600 dark:text-white dark:hover:bg-blue-500"
+            className="w-full rounded-2xl bg-stone-900 py-3 text-sm font-semibold text-white dark:bg-[#D4AF68] dark:font-bold dark:text-[#121214] dark:hover:bg-[#E2C282]"
           >
             Track Order Status
           </button>
@@ -156,7 +156,7 @@ export function GuestCartPage() {
           <p className="text-sm text-stone-600 dark:text-slate-400">Your cart is empty.</p>
           <Link
             to="/g/dining"
-            className="mt-4 inline-block rounded-xl bg-stone-900 px-4 py-2 text-xs font-semibold text-white dark:bg-blue-600 dark:text-white"
+            className="mt-4 inline-block rounded-xl bg-stone-900 px-4 py-2 text-xs font-semibold text-white dark:bg-[#D4AF68] dark:font-bold dark:text-[#121214]"
           >
             Browse Menu
           </Link>
@@ -254,8 +254,8 @@ export function GuestCartPage() {
           </div>
 
           {/* Offline Payment Disclaimer */}
-          <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-blue-400" />
+          <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 dark:border-[#D4AF68]/30 dark:bg-[#D4AF68]/10 dark:text-[#F3D79B]">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-[#D4AF68]" />
             <p>
               <strong>No online payment required:</strong>{' '}
               {session.settings.tax_disclaimer ||
@@ -273,7 +273,7 @@ export function GuestCartPage() {
             <button
               onClick={() => void handleSubmitOrder()}
               disabled={submitting}
-              className="w-full rounded-2xl bg-stone-900 py-3.5 text-sm font-bold text-white hover:bg-stone-800 disabled:opacity-60 dark:bg-blue-600 dark:text-white dark:hover:bg-blue-500"
+              className="w-full rounded-2xl bg-stone-900 py-3.5 text-sm font-bold text-white hover:bg-stone-800 disabled:opacity-60 dark:bg-[#D4AF68] dark:text-[#121214] dark:hover:bg-[#E2C282]"
             >
               {submitting
                 ? 'Submitting...'

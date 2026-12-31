@@ -48,11 +48,11 @@ export function GuestContactPage() {
           {/* Option 1: Direct Call */}
           <a
             href={`tel:${displayPhone}`}
-            className="gold-cta tap-card flex w-full items-center justify-between rounded-2xl bg-stone-900 px-4 py-3.5 text-[#FAF7F2] dark:bg-blue-600 dark:text-white dark:hover:bg-blue-500"
+            className="gold-cta tap-card flex w-full items-center justify-between rounded-2xl bg-stone-900 px-4 py-3.5 text-[#FAF7F2] dark:bg-[#D4AF68] dark:text-[#121214] dark:hover:bg-[#E2C282]"
           >
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 dark:bg-white/15">
-                <PhoneCall className="h-5 w-5 text-amber-300 dark:text-white" />
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 dark:bg-black/15">
+                <PhoneCall className="h-5 w-5 text-amber-300 dark:text-[#121214]" />
               </span>
               <div>
                 <p className="text-sm font-bold">Call Reception</p>

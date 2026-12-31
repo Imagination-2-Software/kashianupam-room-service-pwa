@@ -14,7 +14,7 @@ export function GuestInfoPage() {
 
       <div className="rounded-2xl border border-[#E7DFD3] bg-white p-4 shadow-xs dark:border-[#2B2E38] dark:bg-[#1C1E24]">
         <div className="flex items-center gap-2.5 text-sm font-bold text-stone-900 dark:text-slate-100">
-          <Clock className="h-4 w-4 text-[#9A6B2F] dark:text-blue-400" />
+          <Clock className="h-4 w-4 text-[#9A6B2F] dark:text-[#D4AF68]" />
           Check-In &amp; Check-Out
         </div>
         <div className="mt-2.5 grid grid-cols-2 gap-3 text-xs">
@@ -32,12 +32,12 @@ export function GuestInfoPage() {
       {session.settings.reception_phone && (
         <div className="rounded-2xl border border-[#E7DFD3] bg-white p-4 shadow-xs dark:border-[#2B2E38] dark:bg-[#1C1E24]">
           <div className="flex items-center gap-2.5 text-sm font-bold text-stone-900 dark:text-slate-100">
-            <Phone className="h-4 w-4 text-[#9A6B2F] dark:text-blue-400" />
+            <Phone className="h-4 w-4 text-[#9A6B2F] dark:text-[#D4AF68]" />
             Front Desk Direct Line
           </div>
           <a
             href={`tel:${session.settings.reception_phone}`}
-            className="mt-2 inline-block text-sm font-semibold text-[#9A6B2F] underline dark:text-blue-400"
+            className="mt-2 inline-block text-sm font-semibold text-[#9A6B2F] underline dark:text-[#D4AF68]"
           >
             {session.settings.reception_phone}
           </a>

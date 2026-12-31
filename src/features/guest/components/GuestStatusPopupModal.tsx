@@ -214,11 +214,11 @@ export function GuestStatusPopupModal() {
         </button>
 
         <div className="flex flex-col items-center text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F3ECE1] text-[#9A6B2F] dark:bg-blue-500/15 dark:text-blue-400">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F3ECE1] text-[#9A6B2F] dark:bg-[#D4AF68]/15 dark:text-[#D4AF68]">
             <Bell className="h-6 w-6" />
           </div>
 
-          <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9A6B2F] dark:text-blue-400">
+          <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9A6B2F] dark:text-[#D4AF68]">
             Request Status Update
           </p>
           <h3 className="mt-1 text-xl font-semibold tracking-tight text-stone-900 dark:text-slate-50">
@@ -242,7 +242,7 @@ export function GuestStatusPopupModal() {
           <button
             type="button"
             onClick={() => setAlertData(null)}
-            className="mt-5 w-full rounded-2xl bg-stone-900 py-3 text-sm font-semibold text-[#FAF7F2] transition hover:bg-stone-800 dark:bg-blue-600 dark:text-white dark:hover:bg-blue-500"
+            className="mt-5 w-full rounded-2xl bg-stone-900 py-3 text-sm font-semibold text-[#FAF7F2] transition hover:bg-stone-800 dark:bg-[#D4AF68] dark:font-bold dark:text-[#121214] dark:hover:bg-[#E2C282]"
           >
             Okay
           </button>

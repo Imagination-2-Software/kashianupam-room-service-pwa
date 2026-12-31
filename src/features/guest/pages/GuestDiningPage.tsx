@@ -1,26 +1,35 @@
 import { useQuery } from '@tanstack/react-query';
-import { Minus, Plus, Search, ShoppingBag, UtensilsCrossed } from 'lucide-react';
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { ArrowRight, Minus, Plus, Trash2, UtensilsCrossed } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { AnimatedSearchBar } from '@/features/guest/components/AnimatedSearchBar';
+import { DiningCategoryRail } from '@/features/guest/components/DiningCategoryRail';
+import { DishCard } from '@/features/guest/components/DishCard';
+import { FloatingActionBar } from '@/features/guest/components/FloatingActionBar';
+import { PremiumBottomSheet } from '@/features/guest/components/PremiumBottomSheet';
 import { useGuestSession } from '@/features/guest/context/GuestSessionContext';
 import { formatCurrency } from '@/shared/lib/formatters';
-import type { DietaryType, FoodCategory, FoodItem } from '@/shared/types/domain';
-
-const DIET_DOT: Record<DietaryType, string> = {
-  veg: 'border-emerald-600 text-emerald-600',
-  non_veg: 'border-rose-600 text-rose-600',
-  vegan: 'border-teal-600 text-teal-600',
-  egg: 'border-amber-600 text-amber-600',
-};
+import type { FoodCategory, FoodItem } from '@/shared/types/domain';
 
 export function GuestDiningPage() {
-  const { session, guestSupabase, cart, addToCart, cartCount, cartSubtotal, serviceSelectionCount } =
-    useGuestSession();
-  const currency = session?.hotel.currency_code ?? 'INR';
+  const {
+    session,
+    guestSupabase,
+    cart,
+    addToCart,
+    setCartQuantity,
+    cartCount,
+    cartSubtotal,
+    selectedServices,
+    serviceSelectionCount,
+  } = useGuestSession();
+  const navigate = useNavigate();
 
   const [selectedCat, setSelectedCat] = useState('all');
   const [search, setSearch] = useState('');
-  const [vegOnly, setVegOnly] = useState(false);
+  const [dietFilter, setDietFilter] = useState<'all' | 'veg' | 'non_veg'>('all');
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const { data: categories = [] } = useQuery({
     queryKey: ['guest-food-categories', session?.hotel.id],
@@ -40,178 +49,252 @@ export function GuestDiningPage() {
     queryKey: ['guest-food-items', session?.hotel.id],
     enabled: Boolean(guestSupabase && session?.hotel.id),
     queryFn: async () => {
-      const { data, error } = await guestSupabase!
+      const { data } = await guestSupabase!
         .from('food_items')
         .select('*')
         .eq('hotel_id', session!.hotel.id)
         .eq('is_visible', true)
-        .order('sort_order');
-      if (error) throw error;
-      return data as FoodItem[];
+        .order('name');
+      return (data as FoodItem[] | null) ?? [];
     },
   });
 
-  const filtered = items.filter((item) => {
-    if (selectedCat !== 'all' && item.category_id !== selectedCat) return false;
-    if (vegOnly && item.dietary_type !== 'veg' && item.dietary_type !== 'vegan') return false;
-    if (search.trim() && !item.name.toLowerCase().includes(search.trim().toLowerCase())) {
-      return false;
-    }
-    return true;
-  });
+  const currency = session?.hotel.currency_code ?? 'INR';
+
+  const filtered = useMemo(() => {
+    return items.filter((item) => {
+      if (selectedCat !== 'all' && item.category_id !== selectedCat) return false;
+      if (dietFilter === 'veg' && item.dietary_type !== 'veg' && item.dietary_type !== 'vegan') {
+        return false;
+      }
+      if (dietFilter === 'non_veg' && item.dietary_type !== 'non_veg' && item.dietary_type !== 'egg') {
+        return false;
+      }
+      if (search.trim()) {
+        const q = search.toLowerCase();
+        return (
+          item.name.toLowerCase().includes(q) ||
+          (item.description ?? '').toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [items, selectedCat, dietFilter, search]);
+
+  const dishSuggestions = useMemo(() => {
+    const names = items.slice(0, 6).map((i) => i.name);
+    return names.length > 0 ? names : ['Poha', 'Masala Chai', 'Sandwich', 'Biryani'];
+  }, [items]);
 
   const getQty = (id: string) => cart.find((c) => c.foodItem.id === id)?.quantity ?? 0;
 
+  const hasSelection = cartCount > 0 || serviceSelectionCount > 0;
+  const serviceList = Object.values(selectedServices);
+
+  const floatingTitle =
+    cartCount > 0 && serviceSelectionCount > 0
+      ? `${cartCount} dish + ${serviceSelectionCount} service${serviceSelectionCount > 1 ? 's' : ''}`
+      : cartCount > 0
+        ? `${cartCount} item${cartCount > 1 ? 's' : ''} • ${formatCurrency(cartSubtotal, currency)}`
+        : `${serviceSelectionCount} service${serviceSelectionCount > 1 ? 's' : ''} selected`;
+
+  const floatingSubtitle =
+    cartCount > 0
+      ? cart.map((c) => `${c.foodItem.name} × ${c.quantity}`).join(', ')
+      : serviceList.map((s) => `${s.service.name} × ${s.quantity}`).join(', ');
+
   return (
-    <div className="space-y-4 pb-16">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-stone-900 dark:text-slate-50">In-Room Dining</h1>
-          <p className="text-xs text-stone-500 dark:text-slate-400">
-            Freshly prepared &amp; delivered to Suite {session?.room.room_number}
-          </p>
-        </div>
-        <button
-          onClick={() => setVegOnly((v) => !v)}
-          className={`rounded-full border px-3 py-1 text-xs font-semibold ${
-            vegOnly
-              ? 'border-emerald-600 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-              : 'border-[#E2D9CC] bg-white text-stone-600 dark:border-[#2B2E38] dark:bg-[#1C1E24] dark:text-slate-300'
-          }`}
-        >
-          Veg Only
-        </button>
-      </div>
-
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-stone-400 dark:text-slate-400" />
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search dishes, beverages..."
-          className="w-full rounded-2xl border border-[#E7DFD3] bg-white py-2.5 pl-10 pr-4 text-sm text-stone-900 placeholder-stone-400 focus:border-[#9A6B2F] focus:outline-none dark:border-[#2B2E38] dark:bg-[#1C1E24] dark:text-slate-100 dark:placeholder-slate-500 dark:focus:border-blue-500"
+    <div className="space-y-4 pb-20">
+      {/* Animated Dining Hero Banner */}
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#521526] via-[#681C31] to-[#2B0913] p-5 text-[#FAF7F0] shadow-md"
+      >
+        <img
+          src="/assets/hero-dining.jpg"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
         />
-      </div>
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF68]">
+              Kitchen &amp; Culinary
+            </p>
+            <h1 className="mt-1 font-serif text-xl font-bold text-white">In-Room Dining</h1>
+            <p className="mt-0.5 text-xs text-white/80">
+              Freshly prepared for Suite {session?.room.room_number}
+            </p>
+          </div>
 
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        <button
-          onClick={() => setSelectedCat('all')}
-          className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold ${
-            selectedCat === 'all'
-              ? 'bg-stone-900 text-[#FAF7F2] dark:bg-blue-600 dark:text-white'
-              : 'border border-[#E7DFD3] bg-white text-stone-700 dark:border-[#2B2E38] dark:bg-[#1C1E24] dark:text-slate-300'
-          }`}
-        >
-          All
-        </button>
-        {categories.map((cat) => (
-          <button
-            key={cat.id}
-            onClick={() => setSelectedCat(cat.id)}
-            className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold ${
-              selectedCat === cat.id
-                ? 'bg-stone-900 text-[#FAF7F2] dark:bg-blue-600 dark:text-white'
-                : 'border border-[#E7DFD3] bg-white text-stone-700 dark:border-[#2B2E38] dark:bg-[#1C1E24] dark:text-slate-300'
-            }`}
+          <div
+            role="group"
+            aria-label="Dietary filter"
+            className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/30 p-1 backdrop-blur-xs"
           >
-            {cat.name}
-          </button>
-        ))}
-      </div>
+            <button
+              type="button"
+              onClick={() => setDietFilter('all')}
+              className={`min-h-[30px] rounded-full px-3 text-xs font-bold transition ${
+                dietFilter === 'all'
+                  ? 'bg-[#D4AF68] text-[#121214] shadow-xs'
+                  : 'text-white/85 hover:text-white'
+              }`}
+            >
+              All
+            </button>
+            <button
+              type="button"
+              onClick={() => setDietFilter((prev) => (prev === 'veg' ? 'all' : 'veg'))}
+              className={`inline-flex min-h-[30px] items-center gap-1.5 rounded-full px-3 text-xs font-bold transition ${
+                dietFilter === 'veg'
+                  ? 'bg-emerald-500 text-white shadow-xs'
+                  : 'text-white/85 hover:text-white'
+              }`}
+            >
+              <span className="h-2 w-2 rounded-full bg-emerald-400 ring-1 ring-white/70" />
+              Veg
+            </button>
+            <button
+              type="button"
+              onClick={() => setDietFilter((prev) => (prev === 'non_veg' ? 'all' : 'non_veg'))}
+              className={`inline-flex min-h-[30px] items-center gap-1.5 rounded-full px-3 text-xs font-bold transition ${
+                dietFilter === 'non_veg'
+                  ? 'bg-rose-600 text-white shadow-xs'
+                  : 'text-white/85 hover:text-white'
+              }`}
+            >
+              <span className="h-2 w-2 rounded-full bg-rose-400 ring-1 ring-white/70" />
+              Non-Veg
+            </button>
+          </div>
+        </div>
+      </motion.div>
+
+      <AnimatedSearchBar
+        value={search}
+        onChange={setSearch}
+        suggestions={dishSuggestions}
+        tone="surface"
+      />
+
+      <DiningCategoryRail
+        categories={categories}
+        selectedCat={selectedCat}
+        onSelect={setSelectedCat}
+      />
 
       {isLoading ? (
-        <p className="text-sm text-stone-500 dark:text-slate-400">Loading menu...</p>
+        <div className="space-y-3">
+          {[0, 1, 2].map((n) => (
+            <div
+              key={n}
+              className="h-28 animate-pulse rounded-2xl border border-[#E8DFD1] bg-white/80 dark:border-[#2B2E38] dark:bg-[#1A1B20]"
+            />
+          ))}
+        </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#E2D9CC] bg-white p-8 text-center text-sm text-stone-500 dark:border-[#2B2E38] dark:bg-[#1C1E24] dark:text-slate-400">
+        <div className="rounded-2xl border border-dashed border-[#E2D9CC] bg-white p-8 text-center text-sm text-stone-500 dark:border-[#2B2E38] dark:bg-[#1A1B20] dark:text-slate-400">
+          <UtensilsCrossed className="mx-auto mb-2 h-6 w-6 text-stone-400" />
           No dishes match your filter.
         </div>
       ) : (
         <div className="space-y-3">
-          {filtered.map((item) => {
-            const qty = getQty(item.id);
-            return (
-              <div
-                key={item.id}
-                className="tap-card flex gap-3.5 rounded-2xl border border-[#E8DFD1] bg-white p-3.5 shadow-xs dark:border-[#2B2E38] dark:bg-[#1C1E24]"
-              >
-                {item.image_url ? (
-                  <img
-                    src={item.image_url}
-                    alt={item.name}
-                    className="h-24 w-24 shrink-0 rounded-xl object-cover"
-                  />
-                ) : (
-                  <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-xl bg-[#F3ECE1] text-stone-400 dark:bg-[#242730] dark:text-slate-500">
-                    <UtensilsCrossed className="h-6 w-6" />
-                  </div>
-                )}
-
-                <div className="flex flex-1 flex-col justify-between">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`inline-block h-3 w-3 rounded-xs border-2 ${DIET_DOT[item.dietary_type]}`}
-                      />
-                      <h3 className="text-sm font-bold text-stone-900 dark:text-slate-100">{item.name}</h3>
-                    </div>
-                    {item.description && (
-                      <p className="mt-1 line-clamp-2 text-xs text-stone-500 dark:text-slate-400">{item.description}</p>
-                    )}
-                  </div>
-
-                  <div className="mt-2 flex items-center justify-between">
-                    <span className="text-sm font-bold text-stone-900 dark:text-slate-100">
-                      {formatCurrency(Number(item.price), currency)}
-                    </span>
-
-                    {!item.is_available ? (
-                      <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">Unavailable</span>
-                    ) : qty === 0 ? (
-                      <button
-                        onClick={() => addToCart(item, 1)}
-                        className="rounded-xl bg-stone-900 px-3.5 py-1.5 text-xs font-bold text-[#FAF7F2] hover:bg-stone-800 dark:bg-blue-600 dark:text-white dark:hover:bg-blue-500"
-                      >
-                        Add
-                      </button>
-                    ) : (
-                      <div className="flex items-center gap-2 rounded-xl border border-[#9A6B2F] bg-[#F3ECE1] px-2 py-1 dark:border-blue-500/40 dark:bg-[#121316]">
-                        <button onClick={() => addToCart(item, -1)} className="p-0.5 text-stone-900 dark:text-slate-100">
-                          <Minus className="h-3.5 w-3.5" />
-                        </button>
-                        <span className="min-w-4 text-center text-xs font-bold text-stone-900 dark:text-slate-100">{qty}</span>
-                        <button onClick={() => addToCart(item, 1)} className="p-0.5 text-stone-900 dark:text-slate-100">
-                          <Plus className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+          {filtered.map((item, idx) => (
+            <DishCard
+              key={item.id}
+              item={item}
+              currency={currency}
+              quantity={getQty(item.id)}
+              onAdd={addToCart}
+              index={idx}
+            />
+          ))}
         </div>
       )}
 
-      {(cartCount > 0 || serviceSelectionCount > 0) && (
-        <Link
-          to="/g/dining/cart"
-          className="fixed bottom-20 left-1/2 z-30 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between rounded-2xl bg-slate-900 px-5 py-3.5 text-white shadow-2xl dark:border dark:border-[#2B2E38] dark:bg-[#1C1E24]"
-        >
-          <div className="flex items-center gap-2.5">
-            <ShoppingBag className="h-5 w-5 text-amber-400 dark:text-blue-400" />
-            <span className="text-sm font-semibold">
-              {cartCount > 0 && serviceSelectionCount > 0
-                ? `${cartCount} dish + ${serviceSelectionCount} service${serviceSelectionCount > 1 ? 's' : ''}`
-                : cartCount > 0
-                  ? `${cartCount} item${cartCount > 1 ? 's' : ''} • ${formatCurrency(cartSubtotal, currency)}`
-                  : `${serviceSelectionCount} service${serviceSelectionCount > 1 ? 's' : ''} selected`}
-            </span>
-          </div>
-          <span className="text-xs font-bold uppercase tracking-wider text-amber-400 dark:text-blue-400">
-            Review &amp; Submit →
-          </span>
-        </Link>
-      )}
+      <FloatingActionBar
+        visible={hasSelection}
+        variant="cart"
+        title={floatingTitle}
+        subtitle={floatingSubtitle}
+        ctaLabel="View Cart"
+        onAction={() => setSheetOpen(true)}
+      />
+
+      <PremiumBottomSheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        title="Your Dining & Service Cart"
+        subtitle={`Suite ${session?.room.room_number} • Offline settlement`}
+      >
+        <div className="space-y-4">
+          {cart.length > 0 && (
+            <div className="divide-y divide-[#E7DFD3] rounded-2xl border border-[#E7DFD3] bg-white px-3.5 dark:divide-[#2B2E38] dark:border-[#2B2E38] dark:bg-[#121214]">
+              {cart.map(({ foodItem, quantity }) => (
+                <div key={foodItem.id} className="flex items-center justify-between gap-2 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-stone-900 dark:text-slate-100">
+                      {foodItem.name}
+                    </p>
+                    <p className="text-xs text-stone-500 dark:text-slate-400">
+                      {formatCurrency(Number(foodItem.price), currency)} each
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 rounded-xl border border-[#E2D9CC] px-2 py-1 dark:border-[#2B2E38]">
+                      <button type="button" onClick={() => addToCart(foodItem, -1)}>
+                        <Minus className="h-3.5 w-3.5" />
+                      </button>
+                      <span className="min-w-4 text-center text-xs font-bold">{quantity}</span>
+                      <button type="button" onClick={() => addToCart(foodItem, 1)}>
+                        <Plus className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setCartQuantity(foodItem.id, 0)}
+                      className="p-1 text-rose-500"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {serviceList.length > 0 && (
+            <div className="rounded-2xl border border-[#E7DFD3] bg-white px-3.5 py-2.5 text-xs text-stone-600 dark:border-[#2B2E38] dark:bg-[#121214] dark:text-slate-300">
+              <span className="font-bold text-[#521526] dark:text-[#D4AF68]">
+                {serviceList.length} Room Service(s) also included:
+              </span>{' '}
+              {serviceList.map((s) => `${s.service.name} × ${s.quantity}`).join(', ')}
+            </div>
+          )}
+
+          {cart.length > 0 && (
+            <div className="flex items-center justify-between text-sm font-bold text-stone-900 dark:text-slate-50">
+              <span>Dining Subtotal</span>
+              <span>{formatCurrency(cartSubtotal, currency)}</span>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              setSheetOpen(false);
+              navigate('/g/dining/cart');
+            }}
+            className="gold-cta flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-[#521526] py-3 text-sm font-bold text-[#FAF7F0] dark:bg-[#D4AF68] dark:text-[#121214]"
+          >
+            Review &amp; Submit
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+      </PremiumBottomSheet>
     </div>
   );
 }

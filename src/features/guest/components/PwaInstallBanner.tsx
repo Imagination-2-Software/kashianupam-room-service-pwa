@@ -84,7 +84,7 @@ export function PwaInstallBanner() {
           <button
             type="button"
             onClick={() => void handleInstallClick()}
-            className="inline-flex items-center gap-1 rounded-full bg-stone-900 px-3 py-1.5 text-[11px] font-semibold text-[#FAF7F2] transition hover:bg-stone-800 dark:bg-blue-600 dark:text-white dark:hover:bg-blue-500"
+            className="inline-flex items-center gap-1 rounded-full bg-stone-900 px-3 py-1.5 text-[11px] font-semibold text-[#FAF7F2] transition hover:bg-stone-800 dark:bg-[#D4AF68] dark:font-bold dark:text-[#121214] dark:hover:bg-[#E2C282]"
           >
             <Download className="h-3 w-3" />
             Install
@@ -111,7 +111,7 @@ export function PwaInstallBanner() {
           >
             <div className="flex items-center justify-between border-b border-[#E7DFD3] pb-3 dark:border-[#2B2E38]">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9A6B2F] dark:text-blue-400">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9A6B2F] dark:text-[#D4AF68]">
                   Add to Home Screen
                 </p>
                 <h3 className="text-lg font-semibold tracking-tight">
@@ -130,13 +130,13 @@ export function PwaInstallBanner() {
             {isIos ? (
               <ol className="mt-4 space-y-3 text-xs text-stone-700 dark:text-slate-300">
                 <li className="flex items-center gap-3 rounded-2xl border border-[#E7DFD3] bg-white p-3 dark:border-[#2B2E38] dark:bg-[#121316]">
-                  <Share className="h-5 w-5 shrink-0 text-[#9A6B2F] dark:text-blue-400" />
+                  <Share className="h-5 w-5 shrink-0 text-[#9A6B2F] dark:text-[#D4AF68]" />
                   <span>
                     1. Tap the <strong>Share</strong> button in Safari&apos;s bottom/top toolbar.
                   </span>
                 </li>
                 <li className="flex items-center gap-3 rounded-2xl border border-[#E7DFD3] bg-white p-3 dark:border-[#2B2E38] dark:bg-[#121316]">
-                  <PlusSquare className="h-5 w-5 shrink-0 text-[#9A6B2F] dark:text-blue-400" />
+                  <PlusSquare className="h-5 w-5 shrink-0 text-[#9A6B2F] dark:text-[#D4AF68]" />
                   <span>
                     2. Scroll down and tap <strong>Add to Home Screen</strong>, then tap{' '}
                     <strong>Add</strong>.
@@ -156,7 +156,7 @@ export function PwaInstallBanner() {
             <button
               type="button"
               onClick={() => setShowIosGuide(false)}
-              className="mt-5 w-full rounded-2xl bg-stone-900 py-3 text-sm font-semibold text-[#FAF7F2] dark:bg-blue-600 dark:text-white"
+              className="mt-5 w-full rounded-2xl bg-stone-900 py-3 text-sm font-semibold text-[#FAF7F2] dark:bg-[#D4AF68] dark:font-bold dark:text-[#121214]"
             >
               Got It
             </button>

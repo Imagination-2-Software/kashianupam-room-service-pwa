@@ -116,7 +116,7 @@ export function HotelWifiCard() {
         className="tap-card flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#E8DFD1] bg-white p-4 text-left shadow-xs dark:border-[#2B2E38] dark:bg-[#1C1E24]"
       >
         <div className="flex min-w-0 items-center gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F3ECE1] text-[#9A6B2F] dark:bg-blue-500/15 dark:text-blue-400">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F3ECE1] text-[#9A6B2F] dark:bg-[#D4AF68]/15 dark:text-[#D4AF68]">
             <Wifi className="h-5 w-5" />
           </div>
           <div className="min-w-0">
@@ -124,7 +124,7 @@ export function HotelWifiCard() {
               <span className="text-xs font-bold uppercase tracking-[0.14em] text-stone-900 dark:text-slate-100">
                 HOTEL WI-FI
               </span>
-              <span className="rounded-full bg-[#F3ECE1] px-2 py-0.5 text-[10px] font-semibold text-[#9A6B2F] dark:bg-blue-500/15 dark:text-blue-400">
+              <span className="rounded-full bg-[#F3ECE1] px-2 py-0.5 text-[10px] font-semibold text-[#9A6B2F] dark:bg-[#D4AF68]/15 dark:text-[#D4AF68]">
                 1-Tap Connect
               </span>
             </div>
@@ -139,7 +139,7 @@ export function HotelWifiCard() {
           onClick={handleOpenQrDirectly}
           aria-label="Show Wi-Fi QR Code"
           title="Show Wi-Fi QR Code"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E2D9CC] bg-[#FAF7F2] text-stone-700 transition hover:bg-[#F3ECE1] dark:border-[#2B2E38] dark:bg-[#242730] dark:text-blue-400 dark:hover:bg-[#2B2E38]"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E2D9CC] bg-[#FAF7F2] text-stone-700 transition hover:bg-[#F3ECE1] dark:border-[#2B2E38] dark:bg-[#242730] dark:text-[#D4AF68] dark:hover:bg-[#2B2E38]"
         >
           <QrCode className="h-4 w-4" />
         </button>
@@ -164,7 +164,7 @@ export function HotelWifiCard() {
           >
             <div className="flex items-center justify-between border-b border-[#E7DFD3] pb-3.5 dark:border-[#2B2E38]">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9A6B2F] dark:text-blue-400">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9A6B2F] dark:text-[#D4AF68]">
                   Complimentary Access
                 </p>
                 <h3 className="text-xl font-semibold tracking-tight text-stone-900 dark:text-slate-50">
@@ -278,7 +278,7 @@ export function HotelWifiCard() {
             <button
               type="button"
               onClick={() => setWifiModalOpen(false)}
-              className="mt-5 w-full rounded-2xl bg-stone-900 py-3 text-sm font-semibold text-[#FAF7F2] transition hover:bg-stone-800 dark:bg-blue-600 dark:text-white dark:hover:bg-blue-500"
+              className="mt-5 w-full rounded-2xl bg-stone-900 py-3 text-sm font-semibold text-[#FAF7F2] transition hover:bg-stone-800 dark:bg-[#D4AF68] dark:font-bold dark:text-[#121214] dark:hover:bg-[#E2C282]"
             >
               Done / Close
             </button>

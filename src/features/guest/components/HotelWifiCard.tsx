@@ -113,22 +113,22 @@ export function HotelWifiCard() {
             void handleWifiConnect();
           }
         }}
-        className="tap-card flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#E8DFD1] bg-white p-4 text-left shadow-xs dark:border-amber-500/20 dark:bg-[#191714]"
+        className="tap-card flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#E8DFD1] bg-white p-4 text-left shadow-xs dark:border-[#2B2E38] dark:bg-[#1C1E24]"
       >
         <div className="flex min-w-0 items-center gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F3ECE1] text-[#9A6B2F] dark:bg-amber-400/15 dark:text-amber-400">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F3ECE1] text-[#9A6B2F] dark:bg-blue-500/15 dark:text-blue-400">
             <Wifi className="h-5 w-5" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold uppercase tracking-[0.14em] text-stone-900 dark:text-stone-100">
+              <span className="text-xs font-bold uppercase tracking-[0.14em] text-stone-900 dark:text-slate-100">
                 HOTEL WI-FI
               </span>
-              <span className="rounded-full bg-[#F3ECE1] px-2 py-0.5 text-[10px] font-semibold text-[#9A6B2F] dark:bg-amber-400/15 dark:text-amber-300">
+              <span className="rounded-full bg-[#F3ECE1] px-2 py-0.5 text-[10px] font-semibold text-[#9A6B2F] dark:bg-blue-500/15 dark:text-blue-400">
                 1-Tap Connect
               </span>
             </div>
-            <p className="mt-0.5 truncate text-xs text-stone-500 dark:text-stone-400">
+            <p className="mt-0.5 truncate text-xs text-stone-500 dark:text-slate-400">
               SSID: {ssid} • Tap to Connect
             </p>
           </div>
@@ -139,7 +139,7 @@ export function HotelWifiCard() {
           onClick={handleOpenQrDirectly}
           aria-label="Show Wi-Fi QR Code"
           title="Show Wi-Fi QR Code"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E2D9CC] bg-[#FAF7F2] text-stone-700 transition hover:bg-[#F3ECE1] dark:border-stone-700 dark:bg-stone-800 dark:text-[#D4AF37] dark:hover:bg-stone-700"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E2D9CC] bg-[#FAF7F2] text-stone-700 transition hover:bg-[#F3ECE1] dark:border-[#2B2E38] dark:bg-[#242730] dark:text-blue-400 dark:hover:bg-[#2B2E38]"
         >
           <QrCode className="h-4 w-4" />
         </button>
@@ -147,7 +147,7 @@ export function HotelWifiCard() {
 
       {/* Bottom Toast Notification */}
       {toastText && (
-        <div className="fixed bottom-20 left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 rounded-2xl border border-[#E2D9CC] bg-stone-900 px-4 py-3 text-center text-xs font-medium text-[#FAF7F2] shadow-xl dark:border-stone-700 dark:bg-[#1B1917]">
+        <div className="fixed bottom-20 left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 rounded-2xl border border-[#E2D9CC] bg-stone-900 px-4 py-3 text-center text-xs font-medium text-[#FAF7F2] shadow-xl dark:border-[#2B2E38] dark:bg-[#1C1E24] dark:text-slate-100">
           {toastText}
         </div>
       )}
@@ -160,14 +160,14 @@ export function HotelWifiCard() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-t-[32px] border border-[#E7DFD3] bg-[#FAF7F2] p-6 text-stone-900 shadow-2xl sm:rounded-3xl dark:border-stone-800 dark:bg-[#1B1917] dark:text-stone-100"
+            className="w-full max-w-md rounded-t-[32px] border border-[#E7DFD3] bg-[#FAF7F2] p-6 text-stone-900 shadow-2xl sm:rounded-3xl dark:border-[#2B2E38] dark:bg-[#1C1E24] dark:text-slate-100"
           >
-            <div className="flex items-center justify-between border-b border-[#E7DFD3] pb-3.5 dark:border-stone-800">
+            <div className="flex items-center justify-between border-b border-[#E7DFD3] pb-3.5 dark:border-[#2B2E38]">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9A6B2F] dark:text-[#D4AF37]">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9A6B2F] dark:text-blue-400">
                   Complimentary Access
                 </p>
-                <h3 className="font-serif text-xl font-semibold text-stone-900 dark:text-stone-50">
+                <h3 className="text-xl font-semibold tracking-tight text-stone-900 dark:text-slate-50">
                   Hotel Guest Wi-Fi
                 </h3>
               </div>
@@ -175,7 +175,7 @@ export function HotelWifiCard() {
                 type="button"
                 onClick={() => setWifiModalOpen(false)}
                 aria-label="Close modal"
-                className="rounded-full border border-[#E2D9CC] bg-white p-2 text-stone-600 hover:bg-[#F3ECE1] dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300"
+                className="rounded-full border border-[#E2D9CC] bg-white p-2 text-stone-600 hover:bg-[#F3ECE1] dark:border-[#2B2E38] dark:bg-[#242730] dark:text-slate-300"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -202,20 +202,20 @@ export function HotelWifiCard() {
             </div>
 
             {/* Credentials Box */}
-            <div className="mt-5 space-y-2.5 rounded-2xl border border-[#E7DFD3] bg-white p-4 dark:border-stone-800 dark:bg-stone-900/70">
+            <div className="mt-5 space-y-2.5 rounded-2xl border border-[#E7DFD3] bg-white p-4 dark:border-[#2B2E38] dark:bg-[#121316]">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-400 dark:text-slate-500">
                     Network Name (SSID)
                   </p>
-                  <p className="truncate text-sm font-semibold text-stone-900 dark:text-stone-100">
+                  <p className="truncate text-sm font-semibold text-stone-900 dark:text-slate-100">
                     {ssid}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => void handleCopyValue(ssid, 'ssid')}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#E2D9CC] bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-stone-800 hover:bg-[#F3ECE1] dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#E2D9CC] bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-stone-800 hover:bg-[#F3ECE1] dark:border-[#2B2E38] dark:bg-[#242730] dark:text-slate-100"
                 >
                   {copiedField === 'ssid' ? (
                     <>
@@ -230,13 +230,13 @@ export function HotelWifiCard() {
                 </button>
               </div>
 
-              <div className="flex items-center justify-between gap-2 border-t border-[#E7DFD3] pt-2.5 dark:border-stone-800">
+              <div className="flex items-center justify-between gap-2 border-t border-[#E7DFD3] pt-2.5 dark:border-[#2B2E38]">
                 <div className="min-w-0">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-400 dark:text-slate-500">
                     Security / Password
                   </p>
                   {isProtected ? (
-                    <p className="truncate font-mono text-sm font-semibold text-stone-900 dark:text-stone-100">
+                    <p className="truncate font-mono text-sm font-semibold text-stone-900 dark:text-slate-100">
                       {password}
                     </p>
                   ) : (
@@ -250,7 +250,7 @@ export function HotelWifiCard() {
                   <button
                     type="button"
                     onClick={() => void handleCopyValue(password, 'password')}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#E2D9CC] bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-stone-800 hover:bg-[#F3ECE1] dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#E2D9CC] bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-stone-800 hover:bg-[#F3ECE1] dark:border-[#2B2E38] dark:bg-[#242730] dark:text-slate-100"
                   >
                     {copiedField === 'password' ? (
                       <>
@@ -278,7 +278,7 @@ export function HotelWifiCard() {
             <button
               type="button"
               onClick={() => setWifiModalOpen(false)}
-              className="mt-5 w-full rounded-2xl bg-stone-900 py-3 text-sm font-semibold text-[#FAF7F2] transition hover:bg-stone-800 dark:bg-[#D4AF37] dark:text-stone-950"
+              className="mt-5 w-full rounded-2xl bg-stone-900 py-3 text-sm font-semibold text-[#FAF7F2] transition hover:bg-stone-800 dark:bg-blue-600 dark:text-white dark:hover:bg-blue-500"
             >
               Done / Close
             </button>

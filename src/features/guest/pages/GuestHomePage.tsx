@@ -140,13 +140,13 @@ export function GuestHomePage() {
     <div className="space-y-5">
       {/* Global Instant Service Search */}
       <div className="relative">
-        <Search className="pointer-events-none absolute left-4 top-3.5 h-4 w-4 text-[#9A6B2F] dark:text-amber-400" />
+        <Search className="pointer-events-none absolute left-4 top-3.5 h-4 w-4 text-[#9A6B2F] dark:text-blue-400" />
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search water, towels, cleaning, iron, AC..."
-          className="w-full rounded-2xl border border-[#E8DFD1] bg-white py-3 pl-11 pr-10 text-sm text-stone-900 placeholder-stone-400 shadow-xs transition focus:border-[#9A6B2F] focus:outline-none dark:border-amber-500/25 dark:bg-[#191714] dark:text-stone-100 dark:placeholder-stone-500 dark:focus:border-amber-400"
+          className="w-full rounded-2xl border border-[#E8DFD1] bg-white py-3 pl-11 pr-10 text-sm text-stone-900 placeholder-stone-400 shadow-xs transition focus:border-[#9A6B2F] focus:outline-none dark:border-[#2B2E38] dark:bg-[#1C1E24] dark:text-slate-100 dark:placeholder-slate-500 dark:focus:border-blue-500"
         />
         {search && (
           <button
@@ -163,11 +163,11 @@ export function GuestHomePage() {
       {/* Instant Search Results */}
       {search.trim() && (
         <div className="space-y-2">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-slate-400">
             Matching Services ({searchResults.length})
           </p>
           {searchResults.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#E8DFD1] bg-white p-5 text-center text-xs text-stone-500 dark:border-stone-800 dark:bg-[#191714] dark:text-stone-400">
+            <div className="rounded-2xl border border-dashed border-[#E8DFD1] bg-white p-5 text-center text-xs text-stone-500 dark:border-[#2B2E38] dark:bg-[#1C1E24] dark:text-slate-400">
               No services found for &ldquo;{search}&rdquo;. Try browsing categories below.
             </div>
           ) : (
@@ -180,21 +180,21 @@ export function GuestHomePage() {
                     key={svc.id}
                     className={`tap-card flex items-center justify-between gap-3 rounded-2xl border p-3.5 ${
                       picked
-                        ? 'border-[#9A6B2F] bg-[#F5EFE6] dark:border-amber-400 dark:bg-stone-800/90'
-                        : 'border-[#E8DFD1] bg-white dark:border-amber-500/20 dark:bg-[#191714]'
+                        ? 'border-[#9A6B2F] bg-[#F5EFE6] dark:border-blue-500 dark:bg-blue-500/10'
+                        : 'border-[#E8DFD1] bg-white dark:border-[#2B2E38] dark:bg-[#1C1E24]'
                     }`}
                   >
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                      <p className="text-sm font-semibold text-stone-900 dark:text-slate-100">
                         {svc.name}
                       </p>
                       {catName && (
-                        <p className="text-[11px] text-stone-500 dark:text-stone-400">{catName}</p>
+                        <p className="text-[11px] text-stone-500 dark:text-slate-400">{catName}</p>
                       )}
                     </div>
 
                     {picked && svc.allows_quantity ? (
-                      <div className="flex items-center gap-2 rounded-xl border border-[#9A6B2F]/40 bg-white px-2 py-1 dark:border-amber-400/40 dark:bg-stone-900">
+                      <div className="flex items-center gap-2 rounded-xl border border-[#9A6B2F]/40 bg-white px-2 py-1 dark:border-blue-500/40 dark:bg-[#121316]">
                         <button type="button" onClick={() => updateQuickQty(svc.id, -1)} className="p-0.5">
                           <Minus className="h-3.5 w-3.5" />
                         </button>
@@ -209,8 +209,8 @@ export function GuestHomePage() {
                         onClick={() => toggleQuickService(svc)}
                         className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold ${
                           picked
-                            ? 'bg-stone-900 text-white dark:bg-amber-400 dark:text-stone-950'
-                            : 'border border-[#E2D9CC] bg-[#FAF7F2] text-stone-800 dark:border-stone-700 dark:bg-stone-800 dark:text-amber-300'
+                            ? 'bg-stone-900 text-white dark:bg-blue-600 dark:text-white'
+                            : 'border border-[#E2D9CC] bg-[#FAF7F2] text-stone-800 dark:border-[#2B2E38] dark:bg-[#242730] dark:text-blue-400'
                         }`}
                       >
                         {picked ? 'Selected' : '+ Request'}
@@ -254,10 +254,10 @@ export function GuestHomePage() {
       {!search.trim() && popularServices.length > 0 && (
         <div>
           <div className="mb-2.5 flex items-center justify-between">
-            <h2 className="text-xs font-bold uppercase tracking-[0.15em] text-stone-600 dark:text-stone-400">
+            <h2 className="text-xs font-bold uppercase tracking-[0.15em] text-stone-600 dark:text-slate-400">
               Quick Essentials
             </h2>
-            <Link to="/g/services" className="text-xs font-semibold text-[#9A6B2F] dark:text-amber-400">
+            <Link to="/g/services" className="text-xs font-semibold text-[#9A6B2F] dark:text-blue-400">
               Browse all
             </Link>
           </div>
@@ -271,18 +271,18 @@ export function GuestHomePage() {
                   onClick={() => toggleQuickService(svc)}
                   className={`tap-card flex items-center justify-between gap-2 rounded-2xl border p-3 text-left ${
                     picked
-                      ? 'border-[#9A6B2F] bg-[#F5EFE6] dark:border-amber-400 dark:bg-stone-800/90'
-                      : 'border-[#E8DFD1] bg-white dark:border-amber-500/20 dark:bg-[#191714]'
+                      ? 'border-[#9A6B2F] bg-[#F5EFE6] dark:border-blue-500 dark:bg-blue-500/10'
+                      : 'border-[#E8DFD1] bg-white dark:border-[#2B2E38] dark:bg-[#1C1E24]'
                   }`}
                 >
-                  <span className="line-clamp-2 text-xs font-semibold text-stone-900 dark:text-stone-100">
+                  <span className="line-clamp-2 text-xs font-semibold text-stone-900 dark:text-slate-100">
                     {svc.name}
                   </span>
                   <span
                     className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                       picked
-                        ? 'bg-stone-900 text-white dark:bg-amber-400 dark:text-stone-950'
-                        : 'bg-[#F3ECE1] text-[#9A6B2F] dark:bg-amber-400/15 dark:text-amber-300'
+                        ? 'bg-stone-900 text-white dark:bg-blue-600 dark:text-white'
+                        : 'bg-[#F3ECE1] text-[#9A6B2F] dark:bg-blue-500/15 dark:text-blue-400'
                     }`}
                   >
                     {picked ? picked.quantity : '+'}
@@ -296,12 +296,12 @@ export function GuestHomePage() {
 
       {/* Quick Submit Bar when items selected on Home */}
       {quickItems.length > 0 && (
-        <div className="rounded-2xl border border-[#9A6B2F]/40 bg-[#F5EFE6] p-3.5 shadow-sm dark:border-amber-400/40 dark:bg-[#191714]">
+        <div className="rounded-2xl border border-[#9A6B2F]/40 bg-[#F5EFE6] p-3.5 shadow-sm dark:border-blue-500/30 dark:bg-[#1C1E24]">
           <div className="mb-2.5 flex flex-wrap gap-1.5">
             {quickItems.map(({ service, quantity }) => (
               <span
                 key={service.id}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-800 dark:bg-stone-800 dark:text-amber-300"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-800 dark:bg-[#242730] dark:text-blue-400"
               >
                 {service.name} × {quantity}
                 {service.allows_quantity ? (
@@ -310,7 +310,7 @@ export function GuestHomePage() {
                       type="button"
                       onClick={() => updateQuickQty(service.id, -1)}
                       aria-label={`Decrease ${service.name}`}
-                      className="rounded-full bg-[#F3ECE1] px-1.5 text-[10px] dark:bg-stone-700"
+                      className="rounded-full bg-[#F3ECE1] px-1.5 text-[10px] dark:bg-[#121316]"
                     >
                       −
                     </button>
@@ -318,7 +318,7 @@ export function GuestHomePage() {
                       type="button"
                       onClick={() => updateQuickQty(service.id, 1)}
                       aria-label={`Increase ${service.name}`}
-                      className="rounded-full bg-[#F3ECE1] px-1.5 text-[10px] dark:bg-stone-700"
+                      className="rounded-full bg-[#F3ECE1] px-1.5 text-[10px] dark:bg-[#121316]"
                     >
                       +
                     </button>
@@ -328,7 +328,7 @@ export function GuestHomePage() {
                     type="button"
                     onClick={() => toggleQuickService(service)}
                     aria-label={`Remove ${service.name}`}
-                    className="rounded-full bg-[#F3ECE1] px-1.5 text-[10px] dark:bg-stone-700"
+                    className="rounded-full bg-[#F3ECE1] px-1.5 text-[10px] dark:bg-[#121316]"
                   >
                     ×
                   </button>
@@ -340,7 +340,7 @@ export function GuestHomePage() {
             type="button"
             onClick={() => void handleQuickSubmit()}
             disabled={submitting}
-            className="gold-cta flex w-full items-center justify-center gap-2 rounded-xl bg-stone-900 py-2.5 text-xs font-bold text-[#FAF7F2] dark:bg-amber-400 dark:text-stone-950"
+            className="gold-cta flex w-full items-center justify-center gap-2 rounded-xl bg-stone-900 py-2.5 text-xs font-bold text-[#FAF7F2] dark:bg-blue-600 dark:text-white dark:hover:bg-blue-500"
           >
             <Send className="h-3.5 w-3.5" />
             {submitting ? 'Submitting...' : `Submit ${quickItems.length} Request(s) Now`}
@@ -354,34 +354,34 @@ export function GuestHomePage() {
       {/* Dynamic Service Categories (Clean 2-Column Grid) */}
       <div>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xs font-bold uppercase tracking-[0.15em] text-stone-600 dark:text-stone-400">
+          <h2 className="text-xs font-bold uppercase tracking-[0.15em] text-stone-600 dark:text-slate-400">
             Browse by Category
           </h2>
-          <Link to="/g/services" className="text-xs font-semibold text-[#9A6B2F] dark:text-amber-400">
+          <Link to="/g/services" className="text-xs font-semibold text-[#9A6B2F] dark:text-blue-400">
             All services
           </Link>
         </div>
 
         {catsLoading ? (
-          <p className="text-sm text-stone-500 dark:text-stone-400">Loading services...</p>
+          <p className="text-sm text-stone-500 dark:text-slate-400">Loading services...</p>
         ) : (
           <div className="grid grid-cols-2 gap-2.5">
             {categories.map((cat) => (
               <Link
                 key={cat.id}
                 to={`/g/services/${cat.slug}`}
-                className="tap-card flex flex-col justify-between rounded-2xl border border-[#E8DFD1] bg-white p-3.5 shadow-xs dark:border-amber-500/20 dark:bg-[#191714]"
+                className="tap-card flex flex-col justify-between rounded-2xl border border-[#E8DFD1] bg-white p-3.5 shadow-xs dark:border-[#2B2E38] dark:bg-[#1C1E24]"
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F3ECE1] text-[#9A6B2F] dark:bg-amber-400/15 dark:text-amber-400">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F3ECE1] text-[#9A6B2F] dark:bg-blue-500/15 dark:text-blue-400">
                     <Sparkles className="h-4 w-4" />
                   </div>
-                  <ChevronRight className="h-4 w-4 text-stone-400" />
+                  <ChevronRight className="h-4 w-4 text-stone-400 dark:text-slate-500" />
                 </div>
                 <div className="mt-3">
-                  <p className="text-xs font-bold text-stone-900 dark:text-stone-100">{cat.name}</p>
+                  <p className="text-xs font-bold text-stone-900 dark:text-slate-100">{cat.name}</p>
                   {cat.description && (
-                    <p className="mt-0.5 line-clamp-2 text-[11px] text-stone-500 dark:text-stone-400">
+                    <p className="mt-0.5 line-clamp-2 text-[11px] text-stone-500 dark:text-slate-400">
                       {cat.description}
                     </p>
                   )}
@@ -396,23 +396,23 @@ export function GuestHomePage() {
       <div className="grid grid-cols-2 gap-3">
         <Link
           to="/g/info"
-          className="tap-card flex items-center gap-3 rounded-2xl border border-[#E8DFD1] bg-white p-3.5 shadow-xs dark:border-amber-500/20 dark:bg-[#191714]"
+          className="tap-card flex items-center gap-3 rounded-2xl border border-[#E8DFD1] bg-white p-3.5 shadow-xs dark:border-[#2B2E38] dark:bg-[#1C1E24]"
         >
-          <Info className="h-5 w-5 shrink-0 text-stone-600 dark:text-stone-300" />
+          <Info className="h-5 w-5 shrink-0 text-stone-600 dark:text-slate-300" />
           <div>
-            <p className="text-xs font-bold text-stone-900 dark:text-stone-100">Hotel Info</p>
-            <p className="text-[11px] text-stone-500 dark:text-stone-400">Wi-Fi &amp; Timings</p>
+            <p className="text-xs font-bold text-stone-900 dark:text-slate-100">Hotel Info</p>
+            <p className="text-[11px] text-stone-500 dark:text-slate-400">Wi-Fi &amp; Timings</p>
           </div>
         </Link>
 
         <Link
           to="/g/contact"
-          className="tap-card flex items-center gap-3 rounded-2xl border border-[#E8DFD1] bg-white p-3.5 shadow-xs dark:border-amber-500/20 dark:bg-[#191714]"
+          className="tap-card flex items-center gap-3 rounded-2xl border border-[#E8DFD1] bg-white p-3.5 shadow-xs dark:border-[#2B2E38] dark:bg-[#1C1E24]"
         >
-          <PhoneCall className="h-5 w-5 shrink-0 text-[#9A6B2F] dark:text-amber-400" />
+          <PhoneCall className="h-5 w-5 shrink-0 text-[#9A6B2F] dark:text-blue-400" />
           <div>
-            <p className="text-xs font-bold text-stone-900 dark:text-stone-100">Contact Reception</p>
-            <p className="text-[11px] text-stone-500 dark:text-stone-400">Quick front desk</p>
+            <p className="text-xs font-bold text-stone-900 dark:text-slate-100">Contact Reception</p>
+            <p className="text-[11px] text-stone-500 dark:text-slate-400">Quick front desk</p>
           </div>
         </Link>
       </div>

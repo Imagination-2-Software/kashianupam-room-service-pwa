@@ -54,23 +54,23 @@ export function GuestCartPage() {
 
   if (orderCode) {
     return (
-      <div className="rounded-3xl border border-emerald-200 bg-white p-7 text-center shadow-sm dark:border-emerald-800/50 dark:bg-[#1B1917]">
+      <div className="rounded-3xl border border-emerald-200 bg-white p-7 text-center shadow-sm dark:border-emerald-800/50 dark:bg-[#1C1E24]">
         <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-600 dark:text-emerald-400" />
-        <h2 className="mt-4 font-serif text-xl font-bold text-stone-900 dark:text-stone-50">Order Submitted!</h2>
-        <p className="mt-1 text-sm text-stone-600 dark:text-stone-300">
-          Order <span className="font-mono font-bold text-stone-900 dark:text-stone-50">{orderCode}</span> has been
+        <h2 className="mt-4 text-xl font-bold tracking-tight text-stone-900 dark:text-slate-50">Order Submitted!</h2>
+        <p className="mt-1 text-sm text-stone-600 dark:text-slate-300">
+          Order <span className="font-mono font-bold text-stone-900 dark:text-slate-50">{orderCode}</span> has been
           received for Suite {session.room.room_number}.
         </p>
         <div className="mt-6 flex flex-col gap-2.5">
           <button
             onClick={() => navigate('/g/requests')}
-            className="w-full rounded-2xl bg-stone-900 py-3 text-sm font-semibold text-white dark:bg-[#D4AF37] dark:text-stone-950"
+            className="w-full rounded-2xl bg-stone-900 py-3 text-sm font-semibold text-white dark:bg-blue-600 dark:text-white dark:hover:bg-blue-500"
           >
             Track Order Status
           </button>
           <Link
             to="/g/dining"
-            className="w-full rounded-2xl border border-[#E2D9CC] py-3 text-sm font-semibold text-stone-700 dark:border-stone-700 dark:text-stone-200"
+            className="w-full rounded-2xl border border-[#E2D9CC] py-3 text-sm font-semibold text-stone-700 dark:border-[#2B2E38] dark:text-slate-200"
           >
             Back to Menu
           </Link>
@@ -84,13 +84,13 @@ export function GuestCartPage() {
       <div className="flex items-center gap-3">
         <Link
           to="/g/dining"
-          className="rounded-xl border border-[#E7DFD3] bg-white p-2 text-stone-700 dark:border-stone-800 dark:bg-[#1B1917] dark:text-stone-200"
+          className="rounded-xl border border-[#E7DFD3] bg-white p-2 text-stone-700 dark:border-[#2B2E38] dark:bg-[#1C1E24] dark:text-slate-200"
         >
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div>
-          <h1 className="font-serif text-lg font-bold text-stone-900 dark:text-stone-50">Review Your Order</h1>
-          <p className="text-xs text-stone-500 dark:text-stone-400">Delivering to Suite {session.room.room_number}</p>
+          <h1 className="text-lg font-bold tracking-tight text-stone-900 dark:text-slate-50">Review Your Order</h1>
+          <p className="text-xs text-stone-500 dark:text-slate-400">Delivering to Suite {session.room.room_number}</p>
         </div>
       </div>
 
@@ -101,29 +101,29 @@ export function GuestCartPage() {
       )}
 
       {cart.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#E2D9CC] bg-white p-8 text-center dark:border-stone-800 dark:bg-[#1B1917]">
-          <p className="text-sm text-stone-600 dark:text-stone-400">Your cart is empty.</p>
+        <div className="rounded-2xl border border-dashed border-[#E2D9CC] bg-white p-8 text-center dark:border-[#2B2E38] dark:bg-[#1C1E24]">
+          <p className="text-sm text-stone-600 dark:text-slate-400">Your cart is empty.</p>
           <Link
             to="/g/dining"
-            className="mt-4 inline-block rounded-xl bg-stone-900 px-4 py-2 text-xs font-semibold text-white dark:bg-[#D4AF37] dark:text-stone-950"
+            className="mt-4 inline-block rounded-xl bg-stone-900 px-4 py-2 text-xs font-semibold text-white dark:bg-blue-600 dark:text-white"
           >
             Browse Menu
           </Link>
         </div>
       ) : (
         <>
-          <div className="divide-y divide-[#E7DFD3] rounded-2xl border border-[#E7DFD3] bg-white px-4 dark:divide-stone-800 dark:border-stone-800 dark:bg-[#1B1917]">
+          <div className="divide-y divide-[#E7DFD3] rounded-2xl border border-[#E7DFD3] bg-white px-4 dark:divide-[#2B2E38] dark:border-[#2B2E38] dark:bg-[#1C1E24]">
             {cart.map(({ foodItem, quantity }) => (
               <div key={foodItem.id} className="flex items-center justify-between gap-3 py-3.5">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-stone-900 dark:text-stone-100">{foodItem.name}</p>
-                  <p className="text-xs text-stone-500 dark:text-stone-400">
+                  <p className="text-sm font-semibold text-stone-900 dark:text-slate-100">{foodItem.name}</p>
+                  <p className="text-xs text-stone-500 dark:text-slate-400">
                     {formatCurrency(Number(foodItem.price), currency)} each
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-1.5 rounded-xl border border-[#E2D9CC] px-2 py-1 dark:border-stone-700">
+                  <div className="flex items-center gap-1.5 rounded-xl border border-[#E2D9CC] px-2 py-1 dark:border-[#2B2E38] dark:bg-[#121316]">
                     <button onClick={() => addToCart(foodItem, -1)}>
                       <Minus className="h-3.5 w-3.5" />
                     </button>
@@ -143,21 +143,21 @@ export function GuestCartPage() {
             ))}
           </div>
 
-          <div className="rounded-2xl border border-[#E7DFD3] bg-white p-4 dark:border-stone-800 dark:bg-[#1B1917]">
-            <label className="mb-1 block text-xs font-semibold text-stone-700 dark:text-stone-300">
+          <div className="rounded-2xl border border-[#E7DFD3] bg-white p-4 dark:border-[#2B2E38] dark:bg-[#1C1E24]">
+            <label className="mb-1 block text-xs font-semibold text-stone-700 dark:text-slate-300">
               Special Instructions (Allergies, Spice Level, Cutlery)
             </label>
             <textarea
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full rounded-xl border border-[#E2D9CC] bg-[#FAF7F2] px-3 py-2 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+              className="w-full rounded-xl border border-[#E2D9CC] bg-[#FAF7F2] px-3 py-2 text-sm text-stone-900 dark:border-[#2B2E38] dark:bg-[#121316] dark:text-slate-100"
             />
           </div>
 
           {/* Offline Payment Disclaimer */}
-          <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
+          <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-blue-400" />
             <p>
               <strong>No online payment required:</strong>{' '}
               {session.settings.tax_disclaimer ||
@@ -165,15 +165,15 @@ export function GuestCartPage() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#E7DFD3] bg-white p-4 dark:border-stone-800 dark:bg-[#1B1917]">
-            <div className="flex items-center justify-between text-base font-bold text-stone-900 dark:text-stone-50">
+          <div className="rounded-2xl border border-[#E7DFD3] bg-white p-4 dark:border-[#2B2E38] dark:bg-[#1C1E24]">
+            <div className="flex items-center justify-between text-base font-bold text-stone-900 dark:text-slate-50">
               <span>Order Subtotal</span>
               <span>{formatCurrency(cartSubtotal, currency)}</span>
             </div>
             <button
               onClick={() => void handleSubmitOrder()}
               disabled={submitting}
-              className="mt-4 w-full rounded-2xl bg-stone-900 py-3.5 text-sm font-bold text-white hover:bg-stone-800 disabled:opacity-60 dark:bg-[#D4AF37] dark:text-stone-950"
+              className="mt-4 w-full rounded-2xl bg-stone-900 py-3.5 text-sm font-bold text-white hover:bg-stone-800 disabled:opacity-60 dark:bg-blue-600 dark:text-white dark:hover:bg-blue-500"
             >
               {submitting ? 'Submitting Order...' : 'Submit Food Order'}
             </button>

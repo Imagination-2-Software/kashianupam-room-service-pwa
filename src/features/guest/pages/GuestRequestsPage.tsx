@@ -200,19 +200,19 @@ export function GuestRequestsPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="font-serif text-xl font-bold text-stone-900 dark:text-stone-50">My Requests</h1>
-        <p className="text-xs text-stone-500 dark:text-stone-400">
+        <h1 className="text-xl font-bold tracking-tight text-stone-900 dark:text-slate-50">My Requests</h1>
+        <p className="text-xs text-stone-500 dark:text-slate-400">
           Live status updates for Suite {session?.room.room_number}
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 rounded-2xl bg-[#E7DFD3]/70 p-1 dark:bg-stone-800">
+      <div className="grid grid-cols-2 gap-2 rounded-2xl bg-[#E7DFD3]/70 p-1 dark:bg-[#1C1E24] dark:border dark:border-[#2B2E38]">
         <button
           onClick={() => setTab('services')}
           className={`rounded-xl py-2 text-xs font-bold transition ${
             tab === 'services'
-              ? 'bg-white text-stone-900 shadow-xs dark:bg-[#1B1917] dark:text-[#D4AF37]'
-              : 'text-stone-600 dark:text-stone-400'
+              ? 'bg-white text-stone-900 shadow-xs dark:bg-blue-600 dark:text-white'
+              : 'text-stone-600 dark:text-slate-400'
           }`}
         >
           Service Requests ({requests.length})
@@ -221,8 +221,8 @@ export function GuestRequestsPage() {
           onClick={() => setTab('orders')}
           className={`rounded-xl py-2 text-xs font-bold transition ${
             tab === 'orders'
-              ? 'bg-white text-stone-900 shadow-xs dark:bg-[#1B1917] dark:text-[#D4AF37]'
-              : 'text-stone-600 dark:text-stone-400'
+              ? 'bg-white text-stone-900 shadow-xs dark:bg-blue-600 dark:text-white'
+              : 'text-stone-600 dark:text-slate-400'
           }`}
         >
           Food Orders ({orders.length})
@@ -231,9 +231,9 @@ export function GuestRequestsPage() {
 
       {tab === 'services' ? (
         reqLoading ? (
-          <p className="text-sm text-stone-500 dark:text-stone-400">Loading requests...</p>
+          <p className="text-sm text-stone-500 dark:text-slate-400">Loading requests...</p>
         ) : requests.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#E2D9CC] bg-white p-8 text-center text-sm text-stone-500 dark:border-stone-800 dark:bg-[#1B1917] dark:text-stone-400">
+          <div className="rounded-2xl border border-dashed border-[#E2D9CC] bg-white p-8 text-center text-sm text-stone-500 dark:border-[#2B2E38] dark:bg-[#1C1E24] dark:text-slate-400">
             No service requests submitted yet.
           </div>
         ) : (
@@ -241,19 +241,19 @@ export function GuestRequestsPage() {
             {requests.map((req) => (
               <div
                 key={req.id}
-                className="tap-card rounded-2xl border border-[#E8DFD1] bg-white p-4 shadow-xs dark:border-stone-800 dark:bg-[#1B1917]"
+                className="tap-card rounded-2xl border border-[#E8DFD1] bg-white p-4 shadow-xs dark:border-[#2B2E38] dark:bg-[#1C1E24]"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="font-mono text-xs font-bold text-stone-700 dark:text-stone-300">
+                    <span className="font-mono text-xs font-bold text-stone-700 dark:text-slate-300">
                       {req.request_code}
                     </span>
-                    <p className="text-[11px] text-stone-400">{formatDateTime(req.created_at)}</p>
+                    <p className="text-[11px] text-stone-400 dark:text-slate-500">{formatDateTime(req.created_at)}</p>
                   </div>
                   <StatusBadge status={req.status} />
                 </div>
 
-                <p className="mt-2.5 text-sm font-semibold text-stone-900 dark:text-stone-100">
+                <p className="mt-2.5 text-sm font-semibold text-stone-900 dark:text-slate-100">
                   {req.service_request_items
                     ?.map((i) => `${i.service_name_snapshot} × ${i.quantity}`)
                     .join(', ')}
@@ -279,9 +279,9 @@ export function GuestRequestsPage() {
           </div>
         )
       ) : ordLoading ? (
-        <p className="text-sm text-stone-500 dark:text-stone-400">Loading food orders...</p>
+        <p className="text-sm text-stone-500 dark:text-slate-400">Loading food orders...</p>
       ) : orders.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#E2D9CC] bg-white p-8 text-center text-sm text-stone-500 dark:border-stone-800 dark:bg-[#1B1917] dark:text-stone-400">
+        <div className="rounded-2xl border border-dashed border-[#E2D9CC] bg-white p-8 text-center text-sm text-stone-500 dark:border-[#2B2E38] dark:bg-[#1C1E24] dark:text-slate-400">
           No food orders placed yet.
         </div>
       ) : (
@@ -289,7 +289,7 @@ export function GuestRequestsPage() {
           {orders.map((ord) => (
             <div
               key={ord.id}
-              className="tap-card rounded-2xl border border-[#E8DFD3] bg-white p-4 shadow-xs dark:border-stone-800 dark:bg-[#1B1917]"
+              className="tap-card rounded-2xl border border-[#E8DFD3] bg-white p-4 shadow-xs dark:border-[#2B2E38] dark:bg-[#1C1E24]"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>

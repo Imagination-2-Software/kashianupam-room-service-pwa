@@ -202,26 +202,26 @@ export function GuestStatusPopupModal() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-xs">
-      <div className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-[#E7DFD3] bg-[#FAF7F2] p-6 text-stone-900 shadow-2xl dark:border-stone-800 dark:bg-[#1B1917] dark:text-stone-100">
+      <div className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-[#E7DFD3] bg-[#FAF7F2] p-6 text-stone-900 shadow-2xl dark:border-[#2B2E38] dark:bg-[#1C1E24] dark:text-slate-100">
         {/* Top-Right Close Button */}
         <button
           type="button"
           onClick={() => setAlertData(null)}
           aria-label="Close popup"
-          className="absolute right-3.5 top-3.5 rounded-full border border-[#E2D9CC] bg-white p-1.5 text-stone-600 transition hover:bg-[#F3ECE1] dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300"
+          className="absolute right-3.5 top-3.5 rounded-full border border-[#E2D9CC] bg-white p-1.5 text-stone-600 transition hover:bg-[#F3ECE1] dark:border-[#2B2E38] dark:bg-[#242730] dark:text-slate-300"
         >
           <X className="h-4 w-4" />
         </button>
 
         <div className="flex flex-col items-center text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F3ECE1] text-[#9A6B2F] dark:bg-stone-800 dark:text-[#D4AF37]">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F3ECE1] text-[#9A6B2F] dark:bg-blue-500/15 dark:text-blue-400">
             <Bell className="h-6 w-6" />
           </div>
 
-          <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9A6B2F] dark:text-[#D4AF37]">
+          <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9A6B2F] dark:text-blue-400">
             Request Status Update
           </p>
-          <h3 className="mt-1 font-serif text-xl font-semibold text-stone-900 dark:text-stone-50">
+          <h3 className="mt-1 text-xl font-semibold tracking-tight text-stone-900 dark:text-slate-50">
             {alertData.code}
           </h3>
 
@@ -229,7 +229,7 @@ export function GuestStatusPopupModal() {
             <StatusBadge status={alertData.status} />
           </div>
 
-          <p className="mt-3 text-sm font-medium text-stone-700 dark:text-stone-300">
+          <p className="mt-3 text-sm font-medium text-stone-700 dark:text-slate-300">
             {alertData.summary}
           </p>
 
@@ -242,7 +242,7 @@ export function GuestStatusPopupModal() {
           <button
             type="button"
             onClick={() => setAlertData(null)}
-            className="mt-5 w-full rounded-2xl bg-stone-900 py-3 text-sm font-semibold text-[#FAF7F2] transition hover:bg-stone-800 dark:bg-[#D4AF37] dark:text-stone-950"
+            className="mt-5 w-full rounded-2xl bg-stone-900 py-3 text-sm font-semibold text-[#FAF7F2] transition hover:bg-stone-800 dark:bg-blue-600 dark:text-white dark:hover:bg-blue-500"
           >
             Okay
           </button>

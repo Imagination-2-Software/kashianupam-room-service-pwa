@@ -25,22 +25,22 @@ export function GuestContactPage() {
       <div className="flex items-center gap-3">
         <Link
           to="/g/home"
-          className="rounded-xl border border-[#E8DFD1] bg-white p-2 text-stone-700 dark:border-amber-500/20 dark:bg-[#191714] dark:text-stone-200"
+          className="rounded-xl border border-[#E8DFD1] bg-white p-2 text-stone-700 dark:border-[#2B2E38] dark:bg-[#1C1E24] dark:text-slate-200"
         >
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div>
-          <h1 className="font-serif text-xl font-bold text-stone-900 dark:text-stone-50">
+          <h1 className="text-xl font-bold tracking-tight text-stone-900 dark:text-slate-50">
             Contact Reception
           </h1>
-          <p className="text-xs text-stone-500 dark:text-stone-400">
+          <p className="text-xs text-stone-500 dark:text-slate-400">
             Front desk assistance for Suite {session.room.room_number}
           </p>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-[#E8DFD1] bg-white p-5 shadow-xs dark:border-amber-500/20 dark:bg-[#191714]">
-        <p className="text-sm text-stone-600 dark:text-stone-300">
+      <div className="rounded-2xl border border-[#E8DFD1] bg-white p-5 shadow-xs dark:border-[#2B2E38] dark:bg-[#1C1E24]">
+        <p className="text-sm text-stone-600 dark:text-slate-300">
           Choose how you&apos;d like to reach our front desk ({displayPhone}):
         </p>
 
@@ -48,11 +48,11 @@ export function GuestContactPage() {
           {/* Option 1: Direct Call */}
           <a
             href={`tel:${displayPhone}`}
-            className="gold-cta tap-card flex w-full items-center justify-between rounded-2xl bg-stone-900 px-4 py-3.5 text-[#FAF7F2] dark:bg-amber-400 dark:text-stone-950"
+            className="gold-cta tap-card flex w-full items-center justify-between rounded-2xl bg-stone-900 px-4 py-3.5 text-[#FAF7F2] dark:bg-blue-600 dark:text-white dark:hover:bg-blue-500"
           >
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 dark:bg-stone-950/15">
-                <PhoneCall className="h-5 w-5 text-amber-300 dark:text-stone-950" />
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 dark:bg-white/15">
+                <PhoneCall className="h-5 w-5 text-amber-300 dark:text-white" />
               </span>
               <div>
                 <p className="text-sm font-bold">Call Reception</p>

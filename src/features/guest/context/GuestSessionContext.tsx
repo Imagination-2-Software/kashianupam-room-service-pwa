@@ -8,11 +8,21 @@ import {
 } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createGuestSupabaseClient } from '@/shared/lib/supabaseClient';
-import type { FoodItem, GuestSessionContext as GuestSessionData } from '@/shared/types/domain';
+import type {
+  FoodItem,
+  GuestSessionContext as GuestSessionData,
+  ServiceItem,
+} from '@/shared/types/domain';
 
 export interface CartItem {
   foodItem: FoodItem;
   quantity: number;
+}
+
+export interface SelectedServiceState {
+  service: ServiceItem;
+  quantity: number;
+  details: Record<string, string>;
 }
 
 interface GuestContextValue {
@@ -26,9 +36,16 @@ interface GuestContextValue {
   clearCart: () => void;
   cartCount: number;
   cartSubtotal: number;
+  selectedServices: Record<string, SelectedServiceState>;
+  toggleServiceSelection: (service: ServiceItem) => void;
+  updateServiceQty: (serviceId: string, delta: number) => void;
+  updateServiceDetail: (serviceId: string, key: string, value: string) => void;
+  clearSelectedServices: () => void;
+  serviceSelectionCount: number;
 }
 
 const STORAGE_KEY = 'smartstay_guest_session_v1';
+const SERVICES_STORAGE_KEY = 'smartstay_guest_selected_services_v1';
 
 const GuestContext = createContext<GuestContextValue | null>(null);
 
@@ -47,9 +64,42 @@ function loadStoredSession(): GuestSessionData | null {
   }
 }
 
+function loadStoredSelectedServices(): Record<string, SelectedServiceState> {
+  try {
+    const raw = sessionStorage.getItem(SERVICES_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, SelectedServiceState>) : {};
+  } catch {
+    return {};
+  }
+}
+
 export function GuestSessionProvider({ children }: { children: ReactNode }) {
   const [session, setSessionState] = useState<GuestSessionData | null>(loadStoredSession);
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [selectedServices, setSelectedServices] = useState<Record<string, SelectedServiceState>>(
+    loadStoredSelectedServices
+  );
+
+  const persistSelectedServices = useCallback(
+    (
+      updater: (
+        prev: Record<string, SelectedServiceState>
+      ) => Record<string, SelectedServiceState>
+    ) => {
+      setSelectedServices((prev) => {
+        const next = updater(prev);
+        try {
+          sessionStorage.setItem(SERVICES_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // ignore storage quota errors
+        }
+        return next;
+      });
+    },
+    []
+  );
 
   const setSession = useCallback((data: GuestSessionData) => {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -58,8 +108,10 @@ export function GuestSessionProvider({ children }: { children: ReactNode }) {
 
   const clearSession = useCallback(() => {
     sessionStorage.removeItem(STORAGE_KEY);
+    sessionStorage.removeItem(SERVICES_STORAGE_KEY);
     setSessionState(null);
     setCart([]);
+    setSelectedServices({});
   }, []);
 
   const guestSupabase = useMemo(
@@ -93,6 +145,63 @@ export function GuestSessionProvider({ children }: { children: ReactNode }) {
 
   const clearCart = useCallback(() => setCart([]), []);
 
+  const toggleServiceSelection = useCallback(
+    (service: ServiceItem) => {
+      persistSelectedServices((prev) => {
+        if (prev[service.id]) {
+          const copy = { ...prev };
+          delete copy[service.id];
+          return copy;
+        }
+        return {
+          ...prev,
+          [service.id]: { service, quantity: 1, details: {} },
+        };
+      });
+    },
+    [persistSelectedServices]
+  );
+
+  const updateServiceQty = useCallback(
+    (serviceId: string, delta: number) => {
+      persistSelectedServices((prev) => {
+        const curr = prev[serviceId];
+        if (!curr) return prev;
+        const nextQty = curr.quantity + delta;
+        if (nextQty <= 0) {
+          const copy = { ...prev };
+          delete copy[serviceId];
+          return copy;
+        }
+        return { ...prev, [serviceId]: { ...curr, quantity: Math.min(nextQty, 25) } };
+      });
+    },
+    [persistSelectedServices]
+  );
+
+  const updateServiceDetail = useCallback(
+    (serviceId: string, key: string, value: string) => {
+      persistSelectedServices((prev) => {
+        const curr = prev[serviceId];
+        if (!curr) return prev;
+        return {
+          ...prev,
+          [serviceId]: { ...curr, details: { ...curr.details, [key]: value } },
+        };
+      });
+    },
+    [persistSelectedServices]
+  );
+
+  const clearSelectedServices = useCallback(() => {
+    persistSelectedServices(() => ({}));
+  }, [persistSelectedServices]);
+
+  const serviceSelectionCount = useMemo(
+    () => Object.keys(selectedServices).length,
+    [selectedServices]
+  );
+
   const cartCount = useMemo(() => cart.reduce((acc, c) => acc + c.quantity, 0), [cart]);
   const cartSubtotal = useMemo(
     () => cart.reduce((acc, c) => acc + Number(c.foodItem.price) * c.quantity, 0),
@@ -112,6 +221,12 @@ export function GuestSessionProvider({ children }: { children: ReactNode }) {
         clearCart,
         cartCount,
         cartSubtotal,
+        selectedServices,
+        toggleServiceSelection,
+        updateServiceQty,
+        updateServiceDetail,
+        clearSelectedServices,
+        serviceSelectionCount,
       }}
     >
       {children}

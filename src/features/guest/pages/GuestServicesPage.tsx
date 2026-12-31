@@ -6,12 +6,6 @@ import { useGuestSession } from '@/features/guest/context/GuestSessionContext';
 import { matchesServiceQuery } from '@/shared/lib/serviceSearch';
 import type { ServiceCategory, ServiceItem } from '@/shared/types/domain';
 
-interface SelectedServiceState {
-  service: ServiceItem;
-  quantity: number;
-  details: Record<string, string>;
-}
-
 function getDynamicFieldsForService(service: ServiceItem, categorySlug?: string) {
   const lower = service.name.toLowerCase();
   if (lower.includes('wake-up') || lower.includes('wake up')) {
@@ -55,13 +49,20 @@ function getDynamicFieldsForService(service: ServiceItem, categorySlug?: string)
 
 export function GuestServicesPage() {
   const { categorySlug } = useParams<{ categorySlug?: string }>();
-  const { session, guestSupabase } = useGuestSession();
+  const {
+    session,
+    guestSupabase,
+    selectedServices: selected,
+    toggleServiceSelection: toggleService,
+    updateServiceQty: updateQty,
+    updateServiceDetail: updateDetail,
+    clearSelectedServices,
+  } = useGuestSession();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState('');
   const [selectedCatFilter, setSelectedCatFilter] = useState<string>('all');
-  const [selected, setSelected] = useState<Record<string, SelectedServiceState>>({});
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -120,45 +121,6 @@ export function GuestServicesPage() {
     });
   }, [services, activeCategory?.id, selectedCatFilter, search, categoryMap]);
 
-  const toggleService = (svc: ServiceItem) => {
-    setSelected((prev) => {
-      if (prev[svc.id]) {
-        const copy = { ...prev };
-        delete copy[svc.id];
-        return copy;
-      }
-      return {
-        ...prev,
-        [svc.id]: { service: svc, quantity: 1, details: {} },
-      };
-    });
-  };
-
-  const updateQty = (id: string, delta: number) => {
-    setSelected((prev) => {
-      const curr = prev[id];
-      if (!curr) return prev;
-      const nextQty = curr.quantity + delta;
-      if (nextQty <= 0) {
-        const copy = { ...prev };
-        delete copy[id];
-        return copy;
-      }
-      return { ...prev, [id]: { ...curr, quantity: Math.min(nextQty, 25) } };
-    });
-  };
-
-  const updateDetail = (id: string, key: string, value: string) => {
-    setSelected((prev) => {
-      const curr = prev[id];
-      if (!curr) return prev;
-      return {
-        ...prev,
-        [id]: { ...curr, details: { ...curr.details, [key]: value } },
-      };
-    });
-  };
-
   const selectedList = Object.values(selected);
 
   useEffect(() => {
@@ -205,7 +167,7 @@ export function GuestServicesPage() {
       if (!res.ok) throw new Error(data.error || 'Failed to submit request');
 
       setSubmittedCode(data.request.request_code);
-      setSelected({});
+      clearSelectedServices();
       setNotes('');
       void queryClient.invalidateQueries({ queryKey: ['guest-my-requests'] });
     } catch (err) {

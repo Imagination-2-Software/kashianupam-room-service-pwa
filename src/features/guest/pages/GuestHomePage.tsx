@@ -21,12 +21,18 @@ import type { ServiceCategory, ServiceItem } from '@/shared/types/domain';
 const QUICK_SERVICE_KEYWORDS = ['water', 'towel', 'cleaning', 'pillow', 'tea', 'coffee'];
 
 export function GuestHomePage() {
-  const { session, guestSupabase } = useGuestSession();
+  const {
+    session,
+    guestSupabase,
+    selectedServices: quickCart,
+    toggleServiceSelection,
+    updateServiceQty: updateQuickQty,
+    clearSelectedServices,
+  } = useGuestSession();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
   const [search, setSearch] = useState('');
-  const [quickCart, setQuickCart] = useState<Record<string, { service: ServiceItem; quantity: number }>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submittedCode, setSubmittedCode] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -88,28 +94,7 @@ export function GuestHomePage() {
 
   const toggleQuickService = (svc: ServiceItem) => {
     setSubmittedCode(null);
-    setQuickCart((prev) => {
-      if (prev[svc.id]) {
-        const copy = { ...prev };
-        delete copy[svc.id];
-        return copy;
-      }
-      return { ...prev, [svc.id]: { service: svc, quantity: 1 } };
-    });
-  };
-
-  const updateQuickQty = (id: string, delta: number) => {
-    setQuickCart((prev) => {
-      const curr = prev[id];
-      if (!curr) return prev;
-      const next = curr.quantity + delta;
-      if (next <= 0) {
-        const copy = { ...prev };
-        delete copy[id];
-        return copy;
-      }
-      return { ...prev, [id]: { ...curr, quantity: Math.min(next, 25) } };
-    });
+    toggleServiceSelection(svc);
   };
 
   const quickItems = Object.values(quickCart);
@@ -131,6 +116,7 @@ export function GuestHomePage() {
           items: quickItems.map((q) => ({
             serviceId: q.service.id,
             quantity: q.quantity,
+            details: q.details,
           })),
         }),
       });
@@ -138,7 +124,7 @@ export function GuestHomePage() {
       if (!res.ok) throw new Error(data.error || 'Failed to submit request');
 
       setSubmittedCode(data.request.request_code);
-      setQuickCart({});
+      clearSelectedServices();
       setSearch('');
       void queryClient.invalidateQueries({ queryKey: ['guest-my-requests'] });
     } catch (err) {

@@ -124,6 +124,12 @@ describe('Broken Access Control Regression Tests', () => {
         clearCart: vi.fn(),
         cartCount: 0,
         cartSubtotal: 0,
+        selectedServices: {},
+        toggleServiceSelection: vi.fn(),
+        updateServiceQty: vi.fn(),
+        updateServiceDetail: vi.fn(),
+        clearSelectedServices: vi.fn(),
+        serviceSelectionCount: 0,
       });
 
       render(
@@ -165,6 +171,12 @@ describe('Broken Access Control Regression Tests', () => {
         clearCart: vi.fn(),
         cartCount: 0,
         cartSubtotal: 0,
+        selectedServices: {},
+        toggleServiceSelection: vi.fn(),
+        updateServiceQty: vi.fn(),
+        updateServiceDetail: vi.fn(),
+        clearSelectedServices: vi.fn(),
+        serviceSelectionCount: 0,
       });
 
       render(

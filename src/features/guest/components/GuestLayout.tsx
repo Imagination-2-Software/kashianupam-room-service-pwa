@@ -7,7 +7,7 @@ import { ThemeToggleButton } from '@/features/guest/components/ThemeToggleButton
 import { useGuestSession } from '@/features/guest/context/GuestSessionContext';
 
 export function GuestLayout() {
-  const { session, cartCount } = useGuestSession();
+  const { session, cartCount, serviceSelectionCount } = useGuestSession();
   const [online, setOnline] = useState(navigator.onLine);
 
   useEffect(() => {
@@ -66,7 +66,7 @@ export function GuestLayout() {
       <nav className="fixed bottom-0 left-1/2 z-30 flex w-full max-w-lg -translate-x-1/2 border-t border-[#E7DFD3] bg-[#FAF7F2]/95 px-2 py-2 backdrop-blur-sm dark:border-stone-800 dark:bg-[#181614]/95">
         {[
           { to: '/g/home', label: 'Home', icon: Home },
-          { to: '/g/services', label: 'Services', icon: Sparkles },
+          { to: '/g/services', label: 'Services', icon: Sparkles, badge: serviceSelectionCount },
           { to: '/g/dining', label: 'Dining', icon: UtensilsCrossed, badge: cartCount },
           { to: '/g/requests', label: 'My Requests', icon: ClipboardList },
         ].map((item) => {

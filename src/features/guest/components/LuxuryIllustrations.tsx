@@ -267,18 +267,72 @@ export function getQuickEssentialIllustration(name: string, className = 'h-12 w-
   return <RoomCleaning3D className={className} />;
 }
 
+export function ServiceTray3D({ className = 'h-12 w-12' }: IconProps) {
+  return (
+    <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+      <ellipse cx="32" cy="54" rx="22" ry="3.5" fill="#000" fillOpacity="0.14" />
+      {/* Cloche / Tray Dome */}
+      <circle cx="32" cy="18" r="3.5" fill="#D4AF68" />
+      <path d="M14 42C14 30 22 21 32 21C42 21 50 30 50 42H14Z" fill="#641B30" />
+      <path d="M21 32C23 27.5 26.5 25 30 24" stroke="#F8E9ED" strokeOpacity="0.55" strokeWidth="2" strokeLinecap="round" />
+      {/* Gold Tray */}
+      <rect x="8" y="42" width="48" height="6" rx="3" fill="#D4AF68" />
+      <rect x="12" y="47" width="40" height="3" rx="1.5" fill="#9A722B" />
+    </svg>
+  );
+}
+
 /**
  * Helper to resolve a Service Category name/slug to its Phase 7 3D illustration.
  */
 export function getCategoryIllustration(name: string, slug?: string, className = 'h-12 w-12') {
   const key = `${name} ${slug ?? ''}`.toLowerCase();
+  if (key === 'all' || key.includes('all services')) return <ServiceTray3D className={className} />;
   if (key.includes('housekeeping')) return <RoomCleaning3D className={className} />;
-  if (key.includes('bathroom') || key.includes('toilet')) return <Toiletries3D className={className} />;
-  if (key.includes('water') || key.includes('beverage')) return <MasalaTea3D className={className} />;
+  if (key.includes('bathroom') || key.includes('toilet') || key.includes('bath'))
+    return <Toiletries3D className={className} />;
+  if (key.includes('water') || key.includes('beverage') || key.includes('drink'))
+    return <MasalaTea3D className={className} />;
   if (key.includes('essential')) return <RoomEssentials3D className={className} />;
   if (key.includes('maintenance') || key.includes('tech')) return <Maintenance3D className={className} />;
   if (key.includes('comfort') || key.includes('special') || key.includes('laundry'))
     return <GuestComfort3D className={className} />;
   if (key.includes('reception') || key.includes('concierge')) return <ReceptionBell3D className={className} />;
-  return <GuestComfort3D className={className} />;
+  return <ServiceTray3D className={className} />;
+}
+
+/**
+ * Resolves an individual service item to its closest 3D illustration,
+ * falling back to its category illustration.
+ */
+export function getServiceRowIllustration(
+  serviceName: string,
+  categoryName?: string,
+  categorySlug?: string,
+  className = 'h-12 w-12'
+) {
+  const lower = serviceName.toLowerCase();
+  if (lower.includes('water') && !lower.includes('issue') && !lower.includes('problem')) {
+    return <WaterBottle3D className={className} />;
+  }
+  if (lower.includes('towel')) return <FoldedTowels3D className={className} />;
+  if (lower.includes('pillow') || lower.includes('blanket') || lower.includes('mattress') || lower.includes('bed')) {
+    return <LuxuryPillow3D className={className} />;
+  }
+  if (lower.includes('tea') || lower.includes('chai')) return <MasalaTea3D className={className} />;
+  if (lower.includes('coffee') || lower.includes('milk')) return <ArtisanCoffee3D className={className} />;
+  if (lower.includes('clean') || lower.includes('dust')) return <RoomCleaning3D className={className} />;
+  if (lower.includes('iron') || lower.includes('hanger') || lower.includes('slipper') || lower.includes('adapter')) {
+    return <RoomEssentials3D className={className} />;
+  }
+  if (lower.includes('shampoo') || lower.includes('soap') || lower.includes('dental') || lower.includes('shaving') || lower.includes('toilet')) {
+    return <Toiletries3D className={className} />;
+  }
+  if (lower.includes('ac') || lower.includes('tv') || lower.includes('wi-fi') || lower.includes('wifi') || lower.includes('plumbing') || lower.includes('light') || lower.includes('fan') || lower.includes('electrical') || lower.includes('lock') || lower.includes('issue') || lower.includes('problem')) {
+    return <Maintenance3D className={className} />;
+  }
+  if (lower.includes('reception') || lower.includes('checkout') || lower.includes('check-in') || lower.includes('manager') || lower.includes('wake-up') || lower.includes('wake up')) {
+    return <ReceptionBell3D className={className} />;
+  }
+  return getCategoryIllustration(categoryName ?? '', categorySlug, className);
 }

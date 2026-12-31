@@ -28,13 +28,13 @@ export function QuickEssentialsRail({
         return (
           <motion.div
             key={svc.id}
-            initial={{ opacity: 0, y: 14 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.28, delay: idx * 0.04, ease: [0.22, 1, 0.36, 1] }}
-            className={`tap-card flex w-[132px] shrink-0 snap-start flex-col justify-between rounded-2xl border p-3 shadow-xs ${
+            transition={{ duration: 0.24, delay: idx * 0.03, ease: [0.22, 1, 0.36, 1] }}
+            className={`tap-card flex w-[138px] shrink-0 snap-start flex-col justify-between rounded-2xl border p-3 shadow-xs ${
               picked
-                ? 'border-[#D4AF68] bg-[#FAF2E3] dark:border-[#D4AF68] dark:bg-[#221D15]'
-                : 'border-[#E8DFD1] bg-white dark:border-[#2B2E38] dark:bg-[#1A1B20]'
+                ? 'border-[#641B30] bg-[#F8E9ED] dark:border-[#E2BD78] dark:bg-[#302820]'
+                : 'border-[#E8DED2] bg-white dark:border-[#34353D] dark:bg-[#1A1B20]'
             }`}
           >
             <button
@@ -42,25 +42,25 @@ export function QuickEssentialsRail({
               onClick={() => onToggle(svc)}
               className="flex flex-col items-center text-center focus:outline-none"
             >
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FAF7F0] p-1.5 shadow-inner dark:bg-[#121214]">
-                {getQuickEssentialIllustration(svc.name, 'h-12 w-12')}
+              <div className="flex h-[68px] w-full items-center justify-center drop-shadow-sm">
+                {getQuickEssentialIllustration(svc.name, 'h-16 w-16')}
               </div>
-              <p className="mt-2 line-clamp-2 min-h-[32px] text-xs font-semibold leading-snug text-stone-900 dark:text-slate-100">
+              <p className="mt-1.5 line-clamp-2 min-h-[34px] text-[13px] font-semibold leading-snug text-[#211A18] dark:text-[#F7F4EE]">
                 {svc.name}
               </p>
             </button>
 
             <div className="mt-2.5 flex justify-center">
               {picked && svc.allows_quantity ? (
-                <div className="flex h-9 w-full items-center justify-between rounded-xl border border-[#D4AF68] bg-white px-2 shadow-xs dark:bg-[#121214]">
+                <div className="flex h-11 w-full items-center justify-between rounded-xl border border-[#B18A48] bg-white px-1.5 shadow-xs dark:border-[#E2BD78] dark:bg-[#101114]">
                   <motion.button
                     type="button"
                     whileTap={{ scale: 0.9 }}
                     onClick={() => onUpdateQty(svc.id, -1)}
                     aria-label={`Decrease ${svc.name}`}
-                    className="flex h-7 w-7 items-center justify-center rounded-lg text-[#521526] hover:bg-[#FAF7F0] dark:text-[#D4AF68] dark:hover:bg-[#1F2026]"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-[#641B30] hover:bg-[#F4EEE5] dark:text-[#E2BD78] dark:hover:bg-[#23242A]"
                   >
-                    <Minus className="h-3.5 w-3.5" />
+                    <Minus className="h-4 w-4" />
                   </motion.button>
                   <AnimatePresence mode="popLayout" initial={false}>
                     <motion.span
@@ -69,7 +69,7 @@ export function QuickEssentialsRail({
                       animate={{ y: 0, opacity: 1 }}
                       exit={{ y: 8, opacity: 0 }}
                       transition={{ duration: 0.16 }}
-                      className="text-xs font-bold text-stone-900 dark:text-slate-50"
+                      className="text-sm font-bold text-[#211A18] dark:text-[#F7F4EE]"
                     >
                       {qty}
                     </motion.span>
@@ -79,9 +79,9 @@ export function QuickEssentialsRail({
                     whileTap={{ scale: 0.9 }}
                     onClick={() => onUpdateQty(svc.id, 1)}
                     aria-label={`Increase ${svc.name}`}
-                    className="flex h-7 w-7 items-center justify-center rounded-lg text-[#521526] hover:bg-[#FAF7F0] dark:text-[#D4AF68] dark:hover:bg-[#1F2026]"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-[#641B30] hover:bg-[#F4EEE5] dark:text-[#E2BD78] dark:hover:bg-[#23242A]"
                   >
-                    <Plus className="h-3.5 w-3.5" />
+                    <Plus className="h-4 w-4" />
                   </motion.button>
                 </div>
               ) : (
@@ -89,13 +89,13 @@ export function QuickEssentialsRail({
                   type="button"
                   whileTap={{ scale: 0.96 }}
                   onClick={() => onToggle(svc)}
-                  className={`flex h-9 w-full items-center justify-center gap-1 rounded-xl text-xs font-bold transition ${
+                  className={`flex min-h-[44px] w-full items-center justify-center gap-1 rounded-xl text-xs font-bold transition ${
                     picked
-                      ? 'bg-[#521526] text-[#FAF7F0] dark:bg-[#D4AF68] dark:text-[#121214]'
-                      : 'border border-[#D4AF68]/60 bg-[#FAF7F0] text-[#521526] hover:bg-[#F3E9D6] dark:border-[#D4AF68]/40 dark:bg-[#23201B] dark:text-[#D4AF68]'
+                      ? 'bg-[#641B30] text-white dark:bg-[#E2BD78] dark:text-[#101114]'
+                      : 'border border-[#B18A48]/55 bg-[#F4EEE5] text-[#641B30] hover:bg-[#EADBC4] dark:border-[#34353D] dark:bg-[#23242A] dark:text-[#E2BD78]'
                   }`}
                 >
-                  {picked ? 'Added ✓' : '+ Add'}
+                  {picked ? 'Selected ✓' : '+ Add'}
                 </motion.button>
               )}
             </div>

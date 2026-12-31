@@ -81,6 +81,11 @@ export function GuestDiningPage() {
     });
   }, [items, selectedCat, dietFilter, search]);
 
+  const visibleCategories = useMemo(
+    () => categories.filter((c) => items.some((i) => i.category_id === c.id)),
+    [categories, items]
+  );
+
   const dishSuggestions = useMemo(() => {
     const names = items.slice(0, 6).map((i) => i.name);
     return names.length > 0 ? names : ['Poha', 'Masala Chai', 'Sandwich', 'Biryani'];
@@ -181,7 +186,7 @@ export function GuestDiningPage() {
       />
 
       <DiningCategoryRail
-        categories={categories}
+        categories={visibleCategories}
         selectedCat={selectedCat}
         onSelect={setSelectedCat}
       />
@@ -196,9 +201,25 @@ export function GuestDiningPage() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#E2D9CC] bg-white p-8 text-center text-sm text-stone-500 dark:border-[#2B2E38] dark:bg-[#1A1B20] dark:text-slate-400">
-          <UtensilsCrossed className="mx-auto mb-2 h-6 w-6 text-stone-400" />
-          No dishes match your filter.
+        <div className="rounded-3xl border border-dashed border-[#E8DED2] bg-white p-8 text-center dark:border-[#34353D] dark:bg-[#1A1B20]">
+          <UtensilsCrossed className="mx-auto mb-2 h-7 w-7 text-[#665E59] dark:text-[#B9BBC5]" />
+          <p className="font-serif text-base font-bold text-[#211A18] dark:text-[#F7F4EE]">
+            No dishes match your filter
+          </p>
+          <p className="mt-1 text-xs text-[#665E59] dark:text-[#B9BBC5]">
+            Try clearing your search or switching dietary/category filters.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedCat('all');
+              setDietFilter('all');
+              setSearch('');
+            }}
+            className="mt-4 min-h-[42px] rounded-xl border border-[#E8DED2] px-4 py-2 text-xs font-bold text-[#641B30] dark:border-[#34353D] dark:text-[#E2BD78]"
+          >
+            Show All Dishes
+          </button>
         </div>
       ) : (
         <div className="space-y-3">

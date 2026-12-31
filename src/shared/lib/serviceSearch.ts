@@ -6,7 +6,7 @@ const SYNONYM_MAP: Array<{ keywords: string[]; aliases: string[] }> = [
   { keywords: ['coffee'], aliases: ['koffee', 'kafi', 'कॉफी', 'कॉफ़ी'] },
   { keywords: ['milk'], aliases: ['doodh', 'dudh', 'दूध', 'garam doodh'] },
   {
-    keywords: ['water', 'drinking water', 'mineral water'],
+    keywords: ['drinking water', 'mineral water', 'water bottle'],
     aliases: ['paani', 'pani', 'jal', 'bisleri', 'botal', 'bottle', 'पानी', 'पीने का पानी', 'बोतल'],
   },
   { keywords: ['hot water'], aliases: ['garam paani', 'garam pani', 'गर्म पानी', 'warm water'] },
@@ -31,7 +31,7 @@ const SYNONYM_MAP: Array<{ keywords: string[]; aliases: string[] }> = [
   { keywords: ['freshening'], aliases: ['khushbu', 'spray', 'perfume', 'freshener', 'खुशबू'] },
   { keywords: ['soap'], aliases: ['sabun', 'साबुन'] },
   { keywords: ['shampoo'], aliases: ['baal', 'शैम्पू'] },
-  { keywords: ['dental'], aliases: ['brush', 'toothpaste', 'paste', 'manjan', 'दांत', 'ब्रश', 'पेस्ट'] },
+  { keywords: ['dental'], aliases: ['brush', 'toothpaste', 'paste', 'manjan', 'दांत', 'ब्रश', 'पेस्ट', 'toothbrush'] },
   { keywords: ['shaving'], aliases: ['dadhi', 'razor', 'blade', 'दाढ़ी', 'शेविंग'] },
   { keywords: ['hair dryer'], aliases: ['dryer', 'baal sukhane', 'ड्रायर'] },
   { keywords: ['toilet paper'], aliases: ['tissue', 'paper', 'टिशू', 'पेपर'] },
@@ -42,7 +42,7 @@ const SYNONYM_MAP: Array<{ keywords: string[]; aliases: string[] }> = [
   { keywords: ['table'], aliases: ['mej', 'mez', 'मेज़', 'टेबल'] },
   { keywords: ['adapter', 'charger'], aliases: ['plug', 'charging', 'pin', 'चार्जर', 'एडाप्टर'] },
   { keywords: ['trash bag'], aliases: ['thaili', 'panni', 'polythene', 'kachra', 'थैली'] },
-  { keywords: ['ac'], aliases: ['cooling', 'thanda', 'hawa', 'air conditioner', 'एसी', 'ठंडा'] },
+  { keywords: ['ac'], aliases: ['cooling', 'thanda', 'hawa', 'air conditioner', 'ac kharab', 'एसी', 'ठंडा'] },
   { keywords: ['tv'], aliases: ['television', 'remote', 'channel', 'टीवी', 'रिमोट'] },
   { keywords: ['wi-fi', 'wifi'], aliases: ['internet', 'net', 'network', 'password', 'वाईफाई', 'नेट'] },
   { keywords: ['light'], aliases: ['bulb', 'batti', 'roshni', 'bijli', 'लाइट', 'बत्ती', 'बल्ब'] },
@@ -65,30 +65,59 @@ const SYNONYM_MAP: Array<{ keywords: string[]; aliases: string[] }> = [
   },
 ];
 
-export function matchesServiceQuery(
+/**
+ * Returns a relevance score (>0 = match, 0 = no match) so exact service names
+ * rank above synonyms, descriptions, and generic category matches.
+ */
+export function scoreServiceQuery(
   service: Pick<ServiceItem, 'name' | 'description'>,
   rawQuery: string,
   categoryName?: string
-): boolean {
+): number {
   const q = rawQuery.trim().toLowerCase();
-  if (!q) return true;
+  if (!q) return 1;
 
   const name = service.name.toLowerCase();
   const desc = service.description?.toLowerCase() ?? '';
   const cat = categoryName?.toLowerCase() ?? '';
 
-  if (name.includes(q) || desc.includes(q) || cat.includes(q)) {
-    return true;
+  // Distinguish drinking hot water vs bathroom hot water issue
+  if (q === 'hot water' || q === 'garam pani' || q === 'garam paani') {
+    if (name === 'hot water') return 120;
+    if (name.includes('hot water') && (name.includes('issue') || name.includes('problem'))) {
+      return 45;
+    }
   }
+  if (q.includes('water') && !q.includes('issue') && !q.includes('problem') && !q.includes('hot')) {
+    if (name.includes('drinking water')) return 115;
+    if (name.includes('mineral water')) return 105;
+    if (name.includes('hot water issue')) return 35;
+  }
+
+  if (name === q) return 100;
+  if (name.startsWith(q)) return 90;
+  if (name.includes(q)) return 80;
 
   for (const entry of SYNONYM_MAP) {
     const serviceMatchesKeyword = entry.keywords.some((kw) => name.includes(kw));
     if (!serviceMatchesKeyword) continue;
 
+    if (entry.aliases.some((alias) => alias === q)) return 75;
     if (entry.aliases.some((alias) => alias.includes(q) || q.includes(alias))) {
-      return true;
+      return 65;
     }
   }
 
-  return false;
+  if (desc.includes(q)) return 40;
+  if (cat.includes(q)) return 25;
+
+  return 0;
+}
+
+export function matchesServiceQuery(
+  service: Pick<ServiceItem, 'name' | 'description'>,
+  rawQuery: string,
+  categoryName?: string
+): boolean {
+  return scoreServiceQuery(service, rawQuery, categoryName) > 0;
 }

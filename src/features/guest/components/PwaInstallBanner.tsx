@@ -14,11 +14,28 @@ function isRunningStandalone(): boolean {
   );
 }
 
+const DISMISS_KEY = 'smartstay_pwa_banner_dismissed';
+
 export function PwaInstallBanner() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState<boolean>(isRunningStandalone);
-  const [dismissed, setDismissed] = useState<boolean>(false);
+  const [dismissed, setDismissed] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem(DISMISS_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
   const [showIosGuide, setShowIosGuide] = useState<boolean>(false);
+
+  const handleDismiss = () => {
+    setDismissed(true);
+    try {
+      sessionStorage.setItem(DISMISS_KEY, '1');
+    } catch {
+      // ignore
+    }
+  };
 
   const isIos =
     typeof navigator !== 'undefined' &&
@@ -91,7 +108,7 @@ export function PwaInstallBanner() {
           </button>
           <button
             type="button"
-            onClick={() => setDismissed(true)}
+            onClick={handleDismiss}
             aria-label="Dismiss install banner"
             className="rounded-full p-1 text-stone-500 hover:bg-stone-200/60 dark:text-slate-400 dark:hover:bg-[#242730]"
           >

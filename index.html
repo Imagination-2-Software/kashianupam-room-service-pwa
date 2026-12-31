@@ -6,6 +6,24 @@
     <meta name="theme-color" content="#faf7f2" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('smartstay_guest_theme') || 'system';
+          var isDark =
+            pref === 'dark' ||
+            (pref === 'system' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var isGuest = !window.location.pathname.startsWith('/admin');
+          if (isDark && isGuest) {
+            document.documentElement.classList.add('guest-dark');
+            document.documentElement.style.colorScheme = 'dark';
+            document.documentElement.style.backgroundColor = '#101114';
+          }
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -16,7 +34,7 @@
     <link rel="apple-touch-icon" href="/logo.png" />
     <title>Hotel Kashi Anupam — Digital Concierge</title>
   </head>
-  <body class="bg-[#FAF7F2] text-stone-900 antialiased selection:bg-amber-200/70 selection:text-stone-900">
+  <body class="bg-[#FAF7F2] text-[#211A18] antialiased selection:bg-[#F8E9ED] selection:text-[#641B30]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

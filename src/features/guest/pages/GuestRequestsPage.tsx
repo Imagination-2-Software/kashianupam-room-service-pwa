@@ -1,6 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ClipboardList, UtensilsCrossed } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ReceptionBell3D,
+  ServiceTray3D,
+} from '@/features/guest/components/LuxuryIllustrations';
 import { RequestTrackingCard } from '@/features/guest/components/RequestTrackingCard';
 import { useGuestSession } from '@/features/guest/context/GuestSessionContext';
 import { formatCurrency, isCancellableByGuest } from '@/shared/lib/formatters';
@@ -186,9 +190,20 @@ export function GuestRequestsPage() {
             ))}
           </div>
         ) : requests.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#E2D9CC] bg-white p-8 text-center text-sm text-stone-500 dark:border-[#2B2E38] dark:bg-[#1A1B20] dark:text-slate-400">
-            <ClipboardList className="mx-auto mb-2 h-6 w-6 text-stone-400" />
-            No service requests submitted yet.
+          <div className="rounded-3xl border border-dashed border-[#E8DED2] bg-white p-8 text-center dark:border-[#34353D] dark:bg-[#1A1B20]">
+            <ReceptionBell3D className="mx-auto h-16 w-16" />
+            <h3 className="mt-3 font-serif text-lg font-bold text-[#211A18] dark:text-[#F7F4EE]">
+              You&apos;re all caught up.
+            </h3>
+            <p className="mt-1 text-xs text-[#665E59] dark:text-[#B9BBC5]">
+              Your room service requests will appear here.
+            </p>
+            <Link
+              to="/g/services"
+              className="gold-cta mt-4 inline-flex min-h-[44px] items-center justify-center rounded-2xl bg-[#641B30] px-5 py-2.5 text-xs font-bold text-white dark:bg-[#E2BD78] dark:text-[#101114]"
+            >
+              Explore Services
+            </Link>
           </div>
         ) : (
           <div className="space-y-3">
@@ -223,9 +238,20 @@ export function GuestRequestsPage() {
           ))}
         </div>
       ) : orders.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#E2D9CC] bg-white p-8 text-center text-sm text-stone-500 dark:border-[#2B2E38] dark:bg-[#1A1B20] dark:text-slate-400">
-          <UtensilsCrossed className="mx-auto mb-2 h-6 w-6 text-stone-400" />
-          No food orders placed yet.
+        <div className="rounded-3xl border border-dashed border-[#E8DED2] bg-white p-8 text-center dark:border-[#34353D] dark:bg-[#1A1B20]">
+          <ServiceTray3D className="mx-auto h-16 w-16" />
+          <h3 className="mt-3 font-serif text-lg font-bold text-[#211A18] dark:text-[#F7F4EE]">
+            No food orders yet.
+          </h3>
+          <p className="mt-1 text-xs text-[#665E59] dark:text-[#B9BBC5]">
+            Explore our freshly prepared in-room dining menu.
+          </p>
+          <Link
+            to="/g/dining"
+            className="gold-cta mt-4 inline-flex min-h-[44px] items-center justify-center rounded-2xl bg-[#641B30] px-5 py-2.5 text-xs font-bold text-white dark:bg-[#E2BD78] dark:text-[#101114]"
+          >
+            Explore Dining
+          </Link>
         </div>
       ) : (
         <div className="space-y-3">

@@ -24,6 +24,8 @@ export function GuestHomePage() {
   const {
     session,
     guestSupabase,
+    cart,
+    clearCart,
     selectedServices: quickCart,
     toggleServiceSelection,
     updateServiceQty: updateQuickQty,
@@ -100,7 +102,7 @@ export function GuestHomePage() {
   const quickItems = Object.values(quickCart);
 
   const handleQuickSubmit = async () => {
-    if (!session || quickItems.length === 0) return;
+    if (!session || (quickItems.length === 0 && cart.length === 0)) return;
     setSubmitting(true);
     setSubmitError(null);
     try {
@@ -112,11 +114,15 @@ export function GuestHomePage() {
           apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string,
         },
         body: JSON.stringify({
-          categoryId: quickItems[0].service.category_id,
+          categoryId: quickItems[0]?.service.category_id,
           items: quickItems.map((q) => ({
             serviceId: q.service.id,
             quantity: q.quantity,
             details: q.details,
+          })),
+          foodItems: cart.map((c) => ({
+            foodItemId: c.foodItem.id,
+            quantity: c.quantity,
           })),
         }),
       });
@@ -125,6 +131,7 @@ export function GuestHomePage() {
 
       setSubmittedCode(data.request.request_code);
       clearSelectedServices();
+      clearCart();
       setSearch('');
       void queryClient.invalidateQueries({ queryKey: ['guest-my-requests'] });
     } catch (err) {
@@ -295,7 +302,7 @@ export function GuestHomePage() {
       )}
 
       {/* Quick Submit Bar when items selected on Home */}
-      {quickItems.length > 0 && (
+      {(quickItems.length > 0 || cart.length > 0) && (
         <div className="rounded-2xl border border-[#9A6B2F]/40 bg-[#F5EFE6] p-3.5 shadow-sm dark:border-blue-500/30 dark:bg-[#1C1E24]">
           <div className="mb-2.5 flex flex-wrap gap-1.5">
             {quickItems.map(({ service, quantity }) => (
@@ -335,6 +342,14 @@ export function GuestHomePage() {
                 )}
               </span>
             ))}
+            {cart.map(({ foodItem, quantity }) => (
+              <span
+                key={foodItem.id}
+                className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-800 dark:bg-[#242730] dark:text-emerald-400"
+              >
+                {foodItem.name} × {quantity} (Dining)
+              </span>
+            ))}
           </div>
           <button
             type="button"
@@ -343,7 +358,9 @@ export function GuestHomePage() {
             className="gold-cta flex w-full items-center justify-center gap-2 rounded-xl bg-stone-900 py-2.5 text-xs font-bold text-[#FAF7F2] dark:bg-blue-600 dark:text-white dark:hover:bg-blue-500"
           >
             <Send className="h-3.5 w-3.5" />
-            {submitting ? 'Submitting...' : `Submit ${quickItems.length} Request(s) Now`}
+            {submitting
+              ? 'Submitting...'
+              : `Submit ${quickItems.length + cart.length} Item(s) in One Request`}
           </button>
         </div>
       )}

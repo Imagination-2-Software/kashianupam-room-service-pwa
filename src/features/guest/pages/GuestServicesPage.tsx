@@ -52,6 +52,9 @@ export function GuestServicesPage() {
   const {
     session,
     guestSupabase,
+    cart,
+    cartCount,
+    clearCart,
     selectedServices: selected,
     toggleServiceSelection: toggleService,
     updateServiceQty: updateQty,
@@ -141,7 +144,7 @@ export function GuestServicesPage() {
   }, [selectedList.length]);
 
   const handleSubmit = async () => {
-    if (!session || selectedList.length === 0) return;
+    if (!session || (selectedList.length === 0 && cart.length === 0)) return;
     setSubmitting(true);
     setError(null);
 
@@ -154,12 +157,16 @@ export function GuestServicesPage() {
           apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string,
         },
         body: JSON.stringify({
-          categoryId: activeCategory?.id ?? selectedList[0].service.category_id,
+          categoryId: activeCategory?.id ?? selectedList[0]?.service.category_id,
           specialInstructions: notes.trim() || null,
           items: selectedList.map((s) => ({
             serviceId: s.service.id,
             quantity: s.quantity,
             details: s.details,
+          })),
+          foodItems: cart.map((c) => ({
+            foodItemId: c.foodItem.id,
+            quantity: c.quantity,
           })),
         }),
       });
@@ -168,6 +175,7 @@ export function GuestServicesPage() {
 
       setSubmittedCode(data.request.request_code);
       clearSelectedServices();
+      clearCart();
       setNotes('');
       void queryClient.invalidateQueries({ queryKey: ['guest-my-requests'] });
     } catch (err) {
@@ -404,11 +412,17 @@ export function GuestServicesPage() {
         </div>
       )}
 
-      {selectedList.length > 0 && (
+      {(selectedList.length > 0 || cart.length > 0) && (
         <div
           ref={bottomCardRef}
           className="space-y-3 rounded-2xl border border-[#E8DFD1] bg-white p-4 shadow-sm dark:border-[#2B2E38] dark:bg-[#1C1E24]"
         >
+          {cart.length > 0 && (
+            <div className="rounded-xl border border-[#E2D9CC] bg-[#FAF7F2] px-3 py-2 text-xs text-stone-700 dark:border-[#2B2E38] dark:bg-[#121316] dark:text-slate-300">
+              <span className="font-semibold">Included from Dining ({cartCount}):</span>{' '}
+              {cart.map((c) => `${c.foodItem.name} × ${c.quantity}`).join(', ')}
+            </div>
+          )}
           <div>
             <label className="mb-1 block text-xs font-semibold text-stone-700 dark:text-slate-300">
               Special Instructions (Optional)
@@ -429,20 +443,26 @@ export function GuestServicesPage() {
             <Send className="h-4 w-4" />
             {submitting
               ? 'Submitting Request...'
-              : `Submit ${selectedList.length} Service Request${selectedList.length > 1 ? 's' : ''}`}
+              : cart.length > 0
+                ? `Submit ${selectedList.length} Service(s) + ${cartCount} Dining Item(s)`
+                : `Submit ${selectedList.length} Service Request${selectedList.length > 1 ? 's' : ''}`}
           </button>
         </div>
       )}
 
       {/* Floating Submit Bar (visible above bottom nav until user scrolls to bottom card) */}
-      {selectedList.length > 0 && !bottomCardVisible && (
+      {(selectedList.length > 0 || cart.length > 0) && !bottomCardVisible && (
         <div className="fixed bottom-20 left-1/2 z-30 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-[#E2D9CC] bg-stone-900 px-4 py-3 text-[#FAF7F2] shadow-[0_12px_32px_rgba(28,25,23,0.28)] dark:border-[#2B2E38] dark:bg-[#1C1E24] dark:shadow-[0_12px_32px_rgba(0,0,0,0.6)]">
           <div className="min-w-0">
             <p className="text-xs font-bold text-amber-300 dark:text-blue-400">
-              {selectedList.length} Service{selectedList.length > 1 ? 's' : ''} Selected
+              {selectedList.length} Service{selectedList.length !== 1 ? 's' : ''}
+              {cartCount > 0 ? ` + ${cartCount} Dining` : ''} Selected
             </p>
             <p className="truncate text-[11px] text-stone-300 dark:text-slate-400">
-              {selectedList.map((s) => `${s.service.name} × ${s.quantity}`).join(', ')}
+              {[
+                ...selectedList.map((s) => `${s.service.name} × ${s.quantity}`),
+                ...cart.map((c) => `${c.foodItem.name} × ${c.quantity}`),
+              ].join(', ')}
             </p>
           </div>
           <button

@@ -96,6 +96,73 @@ Deno.serve(async (req) => {
           ? body.specialInstructions.trim().slice(0, 500) || null
           : null;
 
+      // If this room already has an open 'submitted' service request, merge dining items into it
+      // so reception receives a single consolidated request per room.
+      const { data: openReq } = await admin
+        .from('service_requests')
+        .select('*')
+        .eq('hotel_id', claims.hotel_id)
+        .eq('room_id', claims.room_id)
+        .eq('stay_id', claims.stay_id)
+        .eq('status', 'submitted')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (openReq) {
+        const diningNote = `Dining Subtotal: ${subtotal.toFixed(2)} (Offline folio)`;
+        const mergedInstructions =
+          [openReq.special_instructions, specialInstructions, diningNote]
+            .filter(Boolean)
+            .join(' | ')
+            .slice(0, 1000) || null;
+
+        const { data: updatedReq, error: updErr } = await admin
+          .from('service_requests')
+          .update({
+            special_instructions: mergedInstructions,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', openReq.id)
+          .select('*')
+          .single();
+
+        if (updErr || !updatedReq) {
+          return errorResponse('Failed to add dining items to open request', 500);
+        }
+
+        const summaryNames = resolvedItems.map((i) => `${i.item_name_snapshot} x${i.quantity}`).join(', ');
+
+        await Promise.all([
+          admin.from('service_request_items').insert(
+            resolvedItems.map((ri) => ({
+              hotel_id: claims.hotel_id,
+              service_request_id: openReq.id,
+              service_id: null,
+              service_name_snapshot: `${ri.item_name_snapshot} (Dining)`,
+              quantity: ri.quantity,
+              details_json: {
+                type: 'dining',
+                food_item_id: ri.food_item_id,
+                unit_price: ri.unit_price_snapshot,
+                line_total: ri.line_total,
+              },
+            }))
+          ),
+          admin.from('request_status_history').insert({
+            hotel_id: claims.hotel_id,
+            entity_type: 'service_request',
+            entity_id: openReq.id,
+            from_status: openReq.status,
+            to_status: openReq.status,
+            changed_by_type: 'guest',
+            note: `Added dining items to open request: ${summaryNames}`.slice(0, 200),
+          }),
+        ]);
+
+        return jsonResponse({ mergedIntoRequest: updatedReq }, 200);
+      }
+
       const { data: createdOrder, error: orderErr } = await admin
         .from('food_orders')
         .insert({

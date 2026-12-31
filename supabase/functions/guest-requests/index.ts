@@ -23,8 +23,11 @@ Deno.serve(async (req) => {
 
     if (req.method === 'POST') {
       const items = Array.isArray(body?.items) ? body.items : [];
-      if (items.length === 0 || items.length > 20) {
-        return errorResponse('Select between 1 and 20 service items', 400);
+      const foodItems = Array.isArray(body?.foodItems) ? body.foodItems : [];
+      const totalEntries = items.length + foodItems.length;
+
+      if (totalEntries === 0 || totalEntries > 30) {
+        return errorResponse('Select between 1 and 30 items', 400);
       }
 
       const serviceIds = items
@@ -35,26 +38,50 @@ Deno.serve(async (req) => {
         return errorResponse('Invalid service identifier', 400);
       }
 
-      const [allowed, { data: dbServices, error: srvErr }] = await Promise.all([
+      const foodItemIds = foodItems
+        .map((f: { foodItemId?: unknown }) => f.foodItemId)
+        .filter((id): id is string => isValidUuid(id));
+
+      if (foodItemIds.length !== foodItems.length) {
+        return errorResponse('Invalid food item identifier', 400);
+      }
+
+      const [allowed, srvRes, foodRes] = await Promise.all([
         enforceRateLimit(admin, `guest_req:${claims.room_id}`, 20, 600),
-        admin
-          .from('services')
-          .select('id, category_id, name, default_priority, is_available, is_active, allows_quantity')
-          .eq('hotel_id', claims.hotel_id)
-          .in('id', serviceIds),
+        serviceIds.length > 0
+          ? admin
+              .from('services')
+              .select('id, category_id, name, default_priority, is_available, is_active, allows_quantity')
+              .eq('hotel_id', claims.hotel_id)
+              .in('id', serviceIds)
+          : Promise.resolve({ data: [], error: null }),
+        foodItemIds.length > 0
+          ? admin
+              .from('food_items')
+              .select('id, name, price, is_available, is_visible')
+              .eq('hotel_id', claims.hotel_id)
+              .in('id', foodItemIds)
+          : Promise.resolve({ data: [], error: null }),
       ]);
 
       if (!allowed) {
         return errorResponse('Too many requests submitted recently. Please wait a few minutes.', 429);
       }
 
-      if (srvErr || !dbServices || dbServices.length === 0) {
+      const dbServices = srvRes.data ?? [];
+      if (serviceIds.length > 0 && (srvRes.error || dbServices.length === 0)) {
         return errorResponse('Requested services could not be found', 400);
       }
 
+      const dbFoodItems = foodRes.data ?? [];
+      if (foodItemIds.length > 0 && (foodRes.error || dbFoodItems.length === 0)) {
+        return errorResponse('Selected menu items could not be found', 400);
+      }
+
       const serviceMap = new Map(dbServices.map((s) => [s.id, s]));
+      const foodMap = new Map(dbFoodItems.map((fi) => [fi.id, fi]));
       const resolvedItems: Array<{
-        service_id: string;
+        service_id: string | null;
         service_name_snapshot: string;
         quantity: number;
         details_json: Record<string, unknown>;
@@ -84,7 +111,37 @@ Deno.serve(async (req) => {
         });
       }
 
-      let categoryId = dbServices[0].category_id;
+      let diningSubtotal = 0;
+      for (const entry of foodItems) {
+        const fi = foodMap.get(entry.foodItemId);
+        if (!fi || !fi.is_visible || !fi.is_available) {
+          return errorResponse(
+            `${fi?.name ?? 'A dining item'} is currently unavailable. Please update your selection.`,
+            400
+          );
+        }
+        const qty = Math.floor(Number(entry.quantity ?? 0));
+        if (!Number.isFinite(qty) || qty < 1 || qty > 25) {
+          return errorResponse('Item quantity must be between 1 and 25', 400);
+        }
+        const unitPrice = Number(fi.price);
+        const lineTotal = Number((unitPrice * qty).toFixed(2));
+        diningSubtotal = Number((diningSubtotal + lineTotal).toFixed(2));
+
+        resolvedItems.push({
+          service_id: null,
+          service_name_snapshot: `${fi.name} (Dining)`,
+          quantity: qty,
+          details_json: {
+            type: 'dining',
+            food_item_id: fi.id,
+            unit_price: unitPrice,
+            line_total: lineTotal,
+          },
+        });
+      }
+
+      let categoryId: string | null = dbServices[0]?.category_id ?? null;
       if (isValidUuid(body?.categoryId)) {
         const { data: ownedCat } = await admin
           .from('service_categories')
@@ -100,10 +157,75 @@ Deno.serve(async (req) => {
 
       const guestName =
         typeof body?.guestName === 'string' ? body.guestName.trim().slice(0, 100) || null : null;
-      const specialInstructions =
+      const rawInstructions =
         typeof body?.specialInstructions === 'string'
           ? body.specialInstructions.trim().slice(0, 500) || null
           : null;
+      const diningNote =
+        diningSubtotal > 0 ? `Dining Subtotal: ${diningSubtotal.toFixed(2)} (Offline folio)` : null;
+      const specialInstructions = [rawInstructions, diningNote].filter(Boolean).join(' • ') || null;
+
+      // Consolidate into an existing open 'submitted' request for the same room + stay if one exists
+      const { data: openReq } = await admin
+        .from('service_requests')
+        .select('*')
+        .eq('hotel_id', claims.hotel_id)
+        .eq('room_id', claims.room_id)
+        .eq('stay_id', claims.stay_id)
+        .eq('status', 'submitted')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      const summaryNames = resolvedItems.map((i) => `${i.service_name_snapshot} x${i.quantity}`).join(', ');
+
+      if (openReq) {
+        const mergedInstructions =
+          [openReq.special_instructions, specialInstructions]
+            .filter(Boolean)
+            .join(' | ')
+            .slice(0, 1000) || null;
+        const mergedPriority =
+          priorityRank[highestPriority] > priorityRank[openReq.priority ?? 'normal']
+            ? highestPriority
+            : openReq.priority;
+
+        const { data: updatedReq, error: updErr } = await admin
+          .from('service_requests')
+          .update({
+            priority: mergedPriority,
+            special_instructions: mergedInstructions,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', openReq.id)
+          .select('*')
+          .single();
+
+        if (updErr || !updatedReq) {
+          return errorResponse('Failed to add items to existing request', 500);
+        }
+
+        await Promise.all([
+          admin.from('service_request_items').insert(
+            resolvedItems.map((ri) => ({
+              hotel_id: claims.hotel_id,
+              service_request_id: openReq.id,
+              ...ri,
+            }))
+          ),
+          admin.from('request_status_history').insert({
+            hotel_id: claims.hotel_id,
+            entity_type: 'service_request',
+            entity_id: openReq.id,
+            from_status: openReq.status,
+            to_status: openReq.status,
+            changed_by_type: 'guest',
+            note: `Added items to open request: ${summaryNames}`.slice(0, 200),
+          }),
+        ]);
+
+        return jsonResponse({ request: updatedReq, merged: true }, 200);
+      }
 
       const { data: createdReq, error: insertErr } = await admin
         .from('service_requests')
@@ -123,8 +245,6 @@ Deno.serve(async (req) => {
       if (insertErr || !createdReq) {
         return errorResponse('Failed to create service request', 500);
       }
-
-      const summaryNames = resolvedItems.map((i) => `${i.service_name_snapshot} x${i.quantity}`).join(', ');
 
       await Promise.all([
         admin.from('service_request_items').insert(
@@ -153,7 +273,7 @@ Deno.serve(async (req) => {
         }),
       ]);
 
-      return jsonResponse({ request: createdReq }, 201);
+      return jsonResponse({ request: createdReq, merged: false }, 201);
     }
 
     if (req.method === 'PATCH') {

@@ -46,6 +46,7 @@ interface GuestContextValue {
 
 const STORAGE_KEY = 'smartstay_guest_session_v1';
 const SERVICES_STORAGE_KEY = 'smartstay_guest_selected_services_v1';
+const CART_STORAGE_KEY = 'smartstay_guest_cart_v1';
 
 const GuestContext = createContext<GuestContextValue | null>(null);
 
@@ -75,12 +76,35 @@ function loadStoredSelectedServices(): Record<string, SelectedServiceState> {
   }
 }
 
+function loadStoredCart(): CartItem[] {
+  try {
+    const raw = sessionStorage.getItem(CART_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as CartItem[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 export function GuestSessionProvider({ children }: { children: ReactNode }) {
   const [session, setSessionState] = useState<GuestSessionData | null>(loadStoredSession);
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cart, setCart] = useState<CartItem[]>(loadStoredCart);
   const [selectedServices, setSelectedServices] = useState<Record<string, SelectedServiceState>>(
     loadStoredSelectedServices
   );
+
+  const persistCart = useCallback((updater: (prev: CartItem[]) => CartItem[]) => {
+    setCart((prev) => {
+      const next = updater(prev);
+      try {
+        sessionStorage.setItem(CART_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage quota errors
+      }
+      return next;
+    });
+  }, []);
 
   const persistSelectedServices = useCallback(
     (
@@ -109,6 +133,7 @@ export function GuestSessionProvider({ children }: { children: ReactNode }) {
   const clearSession = useCallback(() => {
     sessionStorage.removeItem(STORAGE_KEY);
     sessionStorage.removeItem(SERVICES_STORAGE_KEY);
+    sessionStorage.removeItem(CART_STORAGE_KEY);
     setSessionState(null);
     setCart([]);
     setSelectedServices({});
@@ -119,31 +144,37 @@ export function GuestSessionProvider({ children }: { children: ReactNode }) {
     [session?.jwt]
   );
 
-  const addToCart = useCallback((foodItem: FoodItem, delta = 1) => {
-    setCart((prev) => {
-      const idx = prev.findIndex((c) => c.foodItem.id === foodItem.id);
-      if (idx === -1) {
-        return delta > 0 ? [...prev, { foodItem, quantity: delta }] : prev;
-      }
-      const nextQty = prev[idx].quantity + delta;
-      if (nextQty <= 0) {
-        return prev.filter((c) => c.foodItem.id !== foodItem.id);
-      }
-      return prev.map((c, i) => (i === idx ? { ...c, quantity: Math.min(nextQty, 25) } : c));
-    });
-  }, []);
+  const addToCart = useCallback(
+    (foodItem: FoodItem, delta = 1) => {
+      persistCart((prev) => {
+        const idx = prev.findIndex((c) => c.foodItem.id === foodItem.id);
+        if (idx === -1) {
+          return delta > 0 ? [...prev, { foodItem, quantity: delta }] : prev;
+        }
+        const nextQty = prev[idx].quantity + delta;
+        if (nextQty <= 0) {
+          return prev.filter((c) => c.foodItem.id !== foodItem.id);
+        }
+        return prev.map((c, i) => (i === idx ? { ...c, quantity: Math.min(nextQty, 25) } : c));
+      });
+    },
+    [persistCart]
+  );
 
-  const setCartQuantity = useCallback((foodItemId: string, quantity: number) => {
-    setCart((prev) =>
-      quantity <= 0
-        ? prev.filter((c) => c.foodItem.id !== foodItemId)
-        : prev.map((c) =>
-            c.foodItem.id === foodItemId ? { ...c, quantity: Math.min(quantity, 25) } : c
-          )
-    );
-  }, []);
+  const setCartQuantity = useCallback(
+    (foodItemId: string, quantity: number) => {
+      persistCart((prev) =>
+        quantity <= 0
+          ? prev.filter((c) => c.foodItem.id !== foodItemId)
+          : prev.map((c) =>
+              c.foodItem.id === foodItemId ? { ...c, quantity: Math.min(quantity, 25) } : c
+            )
+      );
+    },
+    [persistCart]
+  );
 
-  const clearCart = useCallback(() => setCart([]), []);
+  const clearCart = useCallback(() => persistCart(() => []), [persistCart]);
 
   const toggleServiceSelection = useCallback(
     (service: ServiceItem) => {

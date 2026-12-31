@@ -6,7 +6,18 @@ import { useGuestSession } from '@/features/guest/context/GuestSessionContext';
 import { formatCurrency } from '@/shared/lib/formatters';
 
 export function GuestCartPage() {
-  const { session, cart, addToCart, setCartQuantity, clearCart, cartSubtotal } = useGuestSession();
+  const {
+    session,
+    cart,
+    addToCart,
+    setCartQuantity,
+    clearCart,
+    cartSubtotal,
+    selectedServices,
+    updateServiceQty,
+    toggleServiceSelection,
+    clearSelectedServices,
+  } = useGuestSession();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -17,13 +28,48 @@ export function GuestCartPage() {
 
   if (!session) return null;
   const currency = session.hotel.currency_code;
+  const serviceList = Object.values(selectedServices);
+  const hasAnyItems = cart.length > 0 || serviceList.length > 0;
 
   const handleSubmitOrder = async () => {
-    if (cart.length === 0) return;
+    if (!hasAnyItems) return;
     setSubmitting(true);
     setError(null);
 
     try {
+      // If any room services are selected (with or without food), submit as a single unified request
+      if (serviceList.length > 0) {
+        const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/guest-requests`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${session.jwt}`,
+            apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string,
+          },
+          body: JSON.stringify({
+            categoryId: serviceList[0].service.category_id,
+            specialInstructions: notes.trim() || null,
+            items: serviceList.map((s) => ({
+              serviceId: s.service.id,
+              quantity: s.quantity,
+              details: s.details,
+            })),
+            foodItems: cart.map((c) => ({
+              foodItemId: c.foodItem.id,
+              quantity: c.quantity,
+            })),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to submit request');
+
+        clearSelectedServices();
+        clearCart();
+        setOrderCode(data.request.request_code);
+        await queryClient.invalidateQueries({ queryKey: ['guest-my-requests'] });
+        return;
+      }
+
       const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/guest-orders`, {
         method: 'POST',
         headers: {
@@ -43,8 +89,13 @@ export function GuestCartPage() {
       if (!res.ok) throw new Error(data.error || 'Failed to submit order');
 
       clearCart();
-      setOrderCode(data.order.order_code);
-      await queryClient.invalidateQueries({ queryKey: ['guest-my-orders'] });
+      if (data.mergedIntoRequest) {
+        setOrderCode(data.mergedIntoRequest.request_code);
+        await queryClient.invalidateQueries({ queryKey: ['guest-my-requests'] });
+      } else {
+        setOrderCode(data.order.order_code);
+        await queryClient.invalidateQueries({ queryKey: ['guest-my-orders'] });
+      }
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -100,7 +151,7 @@ export function GuestCartPage() {
         </div>
       )}
 
-      {cart.length === 0 ? (
+      {!hasAnyItems ? (
         <div className="rounded-2xl border border-dashed border-[#E2D9CC] bg-white p-8 text-center dark:border-[#2B2E38] dark:bg-[#1C1E24]">
           <p className="text-sm text-stone-600 dark:text-slate-400">Your cart is empty.</p>
           <Link
@@ -112,36 +163,83 @@ export function GuestCartPage() {
         </div>
       ) : (
         <>
-          <div className="divide-y divide-[#E7DFD3] rounded-2xl border border-[#E7DFD3] bg-white px-4 dark:divide-[#2B2E38] dark:border-[#2B2E38] dark:bg-[#1C1E24]">
-            {cart.map(({ foodItem, quantity }) => (
-              <div key={foodItem.id} className="flex items-center justify-between gap-3 py-3.5">
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-stone-900 dark:text-slate-100">{foodItem.name}</p>
-                  <p className="text-xs text-stone-500 dark:text-slate-400">
-                    {formatCurrency(Number(foodItem.price), currency)} each
-                  </p>
-                </div>
+          {cart.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-slate-400">
+                Dining Items
+              </p>
+              <div className="divide-y divide-[#E7DFD3] rounded-2xl border border-[#E7DFD3] bg-white px-4 dark:divide-[#2B2E38] dark:border-[#2B2E38] dark:bg-[#1C1E24]">
+                {cart.map(({ foodItem, quantity }) => (
+                  <div key={foodItem.id} className="flex items-center justify-between gap-3 py-3.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-stone-900 dark:text-slate-100">{foodItem.name}</p>
+                      <p className="text-xs text-stone-500 dark:text-slate-400">
+                        {formatCurrency(Number(foodItem.price), currency)} each
+                      </p>
+                    </div>
 
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-1.5 rounded-xl border border-[#E2D9CC] px-2 py-1 dark:border-[#2B2E38] dark:bg-[#121316]">
-                    <button onClick={() => addToCart(foodItem, -1)}>
-                      <Minus className="h-3.5 w-3.5" />
-                    </button>
-                    <span className="min-w-4 text-center text-xs font-bold">{quantity}</span>
-                    <button onClick={() => addToCart(foodItem, 1)}>
-                      <Plus className="h-3.5 w-3.5" />
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5 rounded-xl border border-[#E2D9CC] px-2 py-1 dark:border-[#2B2E38] dark:bg-[#121316]">
+                        <button onClick={() => addToCart(foodItem, -1)}>
+                          <Minus className="h-3.5 w-3.5" />
+                        </button>
+                        <span className="min-w-4 text-center text-xs font-bold">{quantity}</span>
+                        <button onClick={() => addToCart(foodItem, 1)}>
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      <button
+                        onClick={() => setCartQuantity(foodItem.id, 0)}
+                        className="p-1 text-rose-500"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
-                  <button
-                    onClick={() => setCartQuantity(foodItem.id, 0)}
-                    className="p-1 text-rose-500"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </div>
+          )}
+
+          {serviceList.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-slate-400">
+                Room Services
+              </p>
+              <div className="divide-y divide-[#E7DFD3] rounded-2xl border border-[#E7DFD3] bg-white px-4 dark:divide-[#2B2E38] dark:border-[#2B2E38] dark:bg-[#1C1E24]">
+                {serviceList.map(({ service, quantity }) => (
+                  <div key={service.id} className="flex items-center justify-between gap-3 py-3.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-stone-900 dark:text-slate-100">{service.name}</p>
+                      <p className="text-xs text-stone-500 dark:text-slate-400">Room Service</p>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {service.allows_quantity ? (
+                        <div className="flex items-center gap-1.5 rounded-xl border border-[#E2D9CC] px-2 py-1 dark:border-[#2B2E38] dark:bg-[#121316]">
+                          <button onClick={() => updateServiceQty(service.id, -1)}>
+                            <Minus className="h-3.5 w-3.5" />
+                          </button>
+                          <span className="min-w-4 text-center text-xs font-bold">{quantity}</span>
+                          <button onClick={() => updateServiceQty(service.id, 1)}>
+                            <Plus className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-xs font-semibold text-stone-500 dark:text-slate-400">Selected</span>
+                      )}
+                      <button
+                        onClick={() => toggleServiceSelection(service)}
+                        className="p-1 text-rose-500"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="rounded-2xl border border-[#E7DFD3] bg-white p-4 dark:border-[#2B2E38] dark:bg-[#1C1E24]">
             <label className="mb-1 block text-xs font-semibold text-stone-700 dark:text-slate-300">
@@ -166,16 +264,24 @@ export function GuestCartPage() {
           </div>
 
           <div className="rounded-2xl border border-[#E7DFD3] bg-white p-4 dark:border-[#2B2E38] dark:bg-[#1C1E24]">
-            <div className="flex items-center justify-between text-base font-bold text-stone-900 dark:text-slate-50">
-              <span>Order Subtotal</span>
-              <span>{formatCurrency(cartSubtotal, currency)}</span>
-            </div>
+            {cart.length > 0 && (
+              <div className="mb-4 flex items-center justify-between text-base font-bold text-stone-900 dark:text-slate-50">
+                <span>Dining Subtotal</span>
+                <span>{formatCurrency(cartSubtotal, currency)}</span>
+              </div>
+            )}
             <button
               onClick={() => void handleSubmitOrder()}
               disabled={submitting}
-              className="mt-4 w-full rounded-2xl bg-stone-900 py-3.5 text-sm font-bold text-white hover:bg-stone-800 disabled:opacity-60 dark:bg-blue-600 dark:text-white dark:hover:bg-blue-500"
+              className="w-full rounded-2xl bg-stone-900 py-3.5 text-sm font-bold text-white hover:bg-stone-800 disabled:opacity-60 dark:bg-blue-600 dark:text-white dark:hover:bg-blue-500"
             >
-              {submitting ? 'Submitting Order...' : 'Submit Food Order'}
+              {submitting
+                ? 'Submitting...'
+                : serviceList.length > 0 && cart.length > 0
+                  ? 'Submit Combined Request & Order'
+                  : serviceList.length > 0
+                    ? 'Submit Service Request'
+                    : 'Submit Food Order'}
             </button>
           </div>
         </>

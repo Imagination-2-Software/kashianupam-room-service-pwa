@@ -14,7 +14,8 @@ const DIET_DOT: Record<DietaryType, string> = {
 };
 
 export function GuestDiningPage() {
-  const { session, guestSupabase, cart, addToCart, cartCount, cartSubtotal } = useGuestSession();
+  const { session, guestSupabase, cart, addToCart, cartCount, cartSubtotal, serviceSelectionCount } =
+    useGuestSession();
   const currency = session?.hotel.currency_code ?? 'INR';
 
   const [selectedCat, setSelectedCat] = useState('all');
@@ -191,7 +192,7 @@ export function GuestDiningPage() {
         </div>
       )}
 
-      {cartCount > 0 && (
+      {(cartCount > 0 || serviceSelectionCount > 0) && (
         <Link
           to="/g/dining/cart"
           className="fixed bottom-20 left-1/2 z-30 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between rounded-2xl bg-slate-900 px-5 py-3.5 text-white shadow-2xl dark:border dark:border-[#2B2E38] dark:bg-[#1C1E24]"
@@ -199,11 +200,15 @@ export function GuestDiningPage() {
           <div className="flex items-center gap-2.5">
             <ShoppingBag className="h-5 w-5 text-amber-400 dark:text-blue-400" />
             <span className="text-sm font-semibold">
-              {cartCount} item{cartCount > 1 ? 's' : ''} • {formatCurrency(cartSubtotal, currency)}
+              {cartCount > 0 && serviceSelectionCount > 0
+                ? `${cartCount} dish + ${serviceSelectionCount} service${serviceSelectionCount > 1 ? 's' : ''}`
+                : cartCount > 0
+                  ? `${cartCount} item${cartCount > 1 ? 's' : ''} • ${formatCurrency(cartSubtotal, currency)}`
+                  : `${serviceSelectionCount} service${serviceSelectionCount > 1 ? 's' : ''} selected`}
             </span>
           </div>
           <span className="text-xs font-bold uppercase tracking-wider text-amber-400 dark:text-blue-400">
-            Review Order →
+            Review &amp; Submit →
           </span>
         </Link>
       )}

@@ -214,7 +214,7 @@ export function GuestWelcomePage() {
             className="w-full max-w-md overflow-hidden rounded-3xl border border-[#E7DFD3] bg-white shadow-[0_24px_60px_rgba(82,21,38,0.1)] dark:border-[#2B2E38] dark:bg-[#1A1B20] dark:shadow-[0_24px_60px_rgba(0,0,0,0.6)]"
           >
             {/* Luxury Keycard & Royal Burgundy Header */}
-            <div className="relative flex items-center justify-between overflow-hidden bg-gradient-to-br from-[#521526] via-[#681C31] to-[#2B0913] px-6 py-5 text-[#FAF7F0]">
+            <div className="relative flex items-center justify-between overflow-hidden bg-gradient-to-br from-[#641B30] via-[#521526] to-[#2B0913] px-5 py-4 text-[#FAF7F2]">
               <div className="min-w-0 pr-3">
                 <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#D4AF68]">
                   Digital Suite Key
@@ -236,21 +236,13 @@ export function GuestWelcomePage() {
               </motion.div>
             </div>
 
-            <div className="p-6 text-center sm:p-7">
-              <div className="mx-auto -mt-12 flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border-2 border-[#D4AF68]/50 bg-white p-1.5 shadow-md">
-                <img
-                  src={hotelInfo?.hotel.logo_url || '/logo.png'}
-                  alt={hotelInfo?.hotel.name || 'Hotel Kashi Anupam'}
-                  className="h-full w-full rounded-xl object-contain"
-                />
-              </div>
-
-              <p className="mt-4 text-sm leading-relaxed text-stone-600 dark:text-slate-300">
+            <div className="p-5 text-center sm:p-6">
+              <p className="text-sm leading-relaxed text-[#665E59] dark:text-[#B9BBC5]">
                 {hotelInfo?.welcomeMessage ||
                   'Enter your suite or room number to unlock curated in-room dining, housekeeping, and concierge care.'}
               </p>
 
-              <form onSubmit={handleContinue} className="mt-6 space-y-4 text-left">
+              <form onSubmit={handleContinue} className="mt-4 space-y-3.5 text-left">
                 {error && (
                   <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200">
                     {error}
@@ -286,7 +278,7 @@ export function GuestWelcomePage() {
                 </motion.button>
               </form>
 
-              <p className="mt-5 text-[11px] tracking-wide text-stone-400 dark:text-slate-500">
+              <p className="mt-4 text-[11px] tracking-wide text-[#665E59] dark:text-[#B9BBC5]">
                 Instant access • No sign-up or app download required
               </p>
             </div>
